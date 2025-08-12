@@ -1,9 +1,8 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { useMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   BarChart,
   Bar,
@@ -24,7 +23,7 @@ import {
 
 export function PerformanceChart() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const isMobile = useMobile();
+  const isMobile = useIsMobile();
 
   const { data: analytics } = useQuery({
     queryKey: ["/api/analytics"],

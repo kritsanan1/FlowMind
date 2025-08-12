@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, MoreHorizontal } from "lucide-react";
-import { SiFacebook, SiInstagram, SiLinkedin, SiX } from "react-icons/si";
+import { SiFacebook, SiInstagram, SiLinkedin, SiX, SiYoutube, SiTiktok } from "react-icons/si";
 
 const platformIcons = {
   facebook: SiFacebook,
@@ -11,6 +11,8 @@ const platformIcons = {
   linkedin: SiLinkedin,
   twitter: SiX,
   x: SiX,
+  youtube: SiYoutube,
+  tiktok: SiTiktok,
 };
 
 const platformColors = {
@@ -62,7 +64,7 @@ export function ConnectedAccounts() {
           accounts.map((account: any) => {
             const IconComponent = platformIcons[account.platform as keyof typeof platformIcons];
             const colorClass = platformColors[account.platform as keyof typeof platformColors];
-            
+
             return (
               <div key={account.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
                 <div className="flex items-center gap-3">
@@ -82,7 +84,7 @@ export function ConnectedAccounts() {
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-2">
                   <Badge variant={account.isActive ? "default" : "secondary"}>
                     {account.isActive ? "Active" : "Inactive"}

@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
 
-export function useMobile() {
+export function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -23,4 +23,7 @@ export function useMobile() {
   return isMobile;
 }
 
-export default useMobile;
+// Also export as useMobile for backward compatibility
+export const useMobile = useIsMobile;
+
+export default useIsMobile;
