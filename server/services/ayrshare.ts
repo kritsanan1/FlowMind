@@ -111,3 +111,110 @@ class AyrshareService {
 }
 
 export const ayrshareService = new AyrshareService();
+export class AyrshareService {
+  private apiKey: string;
+  private baseUrl = 'https://app.ayrshare.com/api';
+
+  constructor() {
+    this.apiKey = process.env.AYRSHARE_API_KEY || '';
+    if (!this.apiKey) {
+      throw new Error('AYRSHARE_API_KEY is required');
+    }
+  }
+
+  async getUserProfiles(userId: string) {
+    try {
+      const response = await fetch(`${this.baseUrl}/profiles`, {
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Ayrshare API error: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching user profiles:', error);
+      throw error;
+    }
+  }
+
+  async createPost(postData: {
+    post: string;
+    platforms: string[];
+    mediaUrls?: string[];
+    scheduleDate?: Date;
+  }) {
+    try {
+      const payload = {
+        post: postData.post,
+        platforms: postData.platforms,
+        ...(postData.mediaUrls && { mediaUrls: postData.mediaUrls }),
+        ...(postData.scheduleDate && { scheduleDate: postData.scheduleDate.toISOString() })
+      };
+
+      const response = await fetch(`${this.baseUrl}/post`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Ayrshare API error: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error creating post:', error);
+      throw error;
+    }
+  }
+
+  async getPostAnalytics(postId: string) {
+    try {
+      const response = await fetch(`${this.baseUrl}/analytics/post/${postId}`, {
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Ayrshare API error: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching post analytics:', error);
+      throw error;
+    }
+  }
+
+  async connectSocialAccount(platform: string, accessToken: string) {
+    try {
+      const response = await fetch(`${this.baseUrl}/profiles/${platform}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ accessToken })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Ayrshare API error: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error connecting social account:', error);
+      throw error;
+    }
+  }
+}

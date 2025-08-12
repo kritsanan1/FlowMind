@@ -1,4 +1,3 @@
-
 import { eq, desc } from "drizzle-orm";
 import { db } from "../db";
 import { users, posts } from "../../shared/schema";
@@ -55,15 +54,15 @@ class MobileAnalyticsService {
           inp: metrics.interactionToNextPaint
         }
       });
-      
+
       // For now, we'll extend the existing user table to track mobile usage
       await db.update(users)
-        .set({ 
+        .set({
           lastActiveAt: new Date(),
           // Add mobile-specific fields to track usage patterns
         })
         .where(eq(users.id, metrics.userId));
-        
+
     } catch (error) {
       console.error('Error tracking mobile metrics:', error);
     }
@@ -78,10 +77,10 @@ class MobileAnalyticsService {
         position: `${interaction.positionX},${interaction.positionY}`,
         duration: interaction.duration
       });
-      
+
       // Track interaction patterns for mobile optimization
       // This could help identify pain points in mobile UX
-      
+
     } catch (error) {
       console.error('Error tracking mobile interaction:', error);
     }

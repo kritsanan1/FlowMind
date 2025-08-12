@@ -2,11 +2,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
+} from 'recharts';
+import { SiFacebook, SiInstagram, SiLinkedin, SiTwitter } from 'react-icons/si';
 
 // Assuming isMobile and mobileAnalytics are passed as props or derived from context
 // For the purpose of this example, they are declared but not defined.
 // In a real application, these would need proper implementation.
-declare const isMobile: boolean;
+// declare const isMobile: boolean; // This declaration is now handled within the component
 declare const mobileAnalytics: {
   avgPageLoadTime: number;
   avgCoreWebVitals: {
@@ -103,6 +114,15 @@ export function PerformanceChart() {
 
   }, [analytics]);
 
+  const platformIcons = {
+    facebook: <SiFacebook className="w-4 h-4" />,
+    instagram: <SiInstagram className="w-4 h-4" />,
+    linkedin: <SiLinkedin className="w-4 h-4" />,
+    twitter: <SiTwitter className="w-4 h-4" />
+  };
+
+  const isMobile = window.innerWidth < 768;
+
   return (
     <Card className="mobile-scroll">
       <CardHeader className="pb-4">
@@ -114,8 +134,8 @@ export function PerformanceChart() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <canvas 
-          ref={canvasRef} 
+        <canvas
+          ref={canvasRef}
           className={`w-full rounded border ${isMobile ? 'h-48' : 'h-64'}`}
         />
 

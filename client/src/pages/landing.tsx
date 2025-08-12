@@ -15,8 +15,8 @@ export default function Landing() {
             </div>
             <span className="text-2xl font-display font-bold text-foreground">1FLOW.CSM</span>
           </div>
-          <Button onClick={() => window.location.href = '/api/login'} size="lg">
-            Get Started
+          <Button onClick={() => window.location.href = '/api/login'} size="lg" className="bg-primary hover:bg-primary/90">
+            Get Started Free
           </Button>
         </nav>
       </header>
