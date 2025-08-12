@@ -200,12 +200,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "AI credits limit reached for your subscription tier" });
       }
 
-      const { topic, platforms, tone } = req.body;
+      const { topic, platforms, tone, contentType } = req.body;
       if (!topic) {
         return res.status(400).json({ message: "Topic is required" });
       }
 
       const content = await geminiService.generateContent(topic, platforms, tone);
+
+      // Generate hashtags based on content
+      const hashtags = await geminiService.generateHashtags(topic, platforms);
 
       // Save as suggestion
       const suggestion = await storage.createContentSuggestion({
@@ -219,10 +222,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update AI credits usage
       await storage.updateUserUsage(userId, user.monthlyPostsUsed || 0, (user.aiCreditsUsed || 0) + 1);
 
-      res.json({ content, suggestionId: suggestion.id });
+      res.json({ content, hashtags, suggestionId: suggestion.id });
     } catch (error) {
       console.error("Error generating content:", error);
       res.status(500).json({ message: "Failed to generate content" });
+    }
+  });
+
+  // AI Chat Assistant
+  app.post('/api/ai/chat', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check AI credits
+      const creditLimit = SUBSCRIPTION_LIMITS[user.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS]?.aiCredits;
+      if (creditLimit !== -1 && (user.aiCreditsUsed || 0) >= creditLimit) {
+        return res.status(400).json({ message: "AI credits limit reached for your subscription tier" });
+      }
+
+      const { message, context } = req.body;
+      if (!message) {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      const response = await geminiService.chatAssistant(message, context);
+
+      // Update AI credits usage
+      await storage.updateUserUsage(userId, user.monthlyPostsUsed || 0, (user.aiCreditsUsed || 0) + 1);
+
+      res.json(response);
+    } catch (error) {
+      console.error("Error in AI chat:", error);
+      res.status(500).json({ message: "Failed to process chat message" });
     }
   });
 
