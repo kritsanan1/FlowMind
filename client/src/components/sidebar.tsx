@@ -16,8 +16,12 @@ import {
   Users,
   Settings,
   Crown,
-  LogOut
+  LogOut,
+  Menu,
+  X
 } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useState, useEffect } from "react";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Home },
@@ -31,9 +35,11 @@ const navigation = [
 ];
 
 export function Sidebar() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
-  
+  const isMobile = useIsMobile();
+  const [isOpen, setIsOpen] = useState(false);
+
   const { data: stats } = useQuery({
     queryKey: ["/api/dashboard/stats"],
   });
@@ -59,6 +65,101 @@ export function Sidebar() {
   const postsLimit = (stats as any)?.monthlyPostsLimit || 50;
   const usagePercentage = Math.min((postsUsed / postsLimit) * 100, 100);
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    if (isMobile) {
+      setIsOpen(false);
+    }
+  }, [location, isMobile]);
+
+  // Mobile hamburger button
+  const MobileMenuButton = () => (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={cn(
+        "fixed top-4 left-4 z-50 touch-target mobile-tap",
+        "md:hidden",
+        isOpen && "text-white"
+      )}
+      onClick={() => setIsOpen(!isOpen)}
+      aria-label={isOpen ? "Close menu" : "Open menu"}
+    >
+      {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+    </Button>
+  );
+
+  if (isMobile) {
+    return (
+      <>
+        <MobileMenuButton />
+
+        {/* Mobile overlay */}
+        {isOpen && (
+          <div 
+            className="fixed inset-0 bg-black/50 z-40 md:hidden"
+            onClick={() => setIsOpen(false)}
+          />
+        )}
+
+        {/* Mobile sidebar */}
+        <div className={cn(
+          "sidebar-mobile bg-card border-r border-border safe-area-inset",
+          isOpen && "open"
+        )}>
+          <div className="flex flex-col h-full">
+            <div className="p-6 pt-16">
+              <div className="flex items-center gap-2 mb-8">
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                  <Share2 className="w-5 h-5 text-white" />
+                </div>
+                <span className="font-display font-bold text-lg">1FLOW.CSM</span>
+              </div>
+
+              <nav className="space-y-2">
+                {navigation.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = location === item.href;
+                  return (
+                    <Button
+                      key={item.name}
+                      variant={isActive ? "secondary" : "ghost"}
+                      className={cn(
+                        "w-full justify-start gap-3 h-11",
+                        isActive
+                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      )}
+                      onClick={() => {
+                        setLocation(item.href);
+                        setIsOpen(false);
+                      }}
+                    >
+                      <Icon className="w-5 h-5" />
+                      {item.name}
+                    </Button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="mt-auto p-6">
+              <Button 
+                variant="ghost" 
+                onClick={() => window.location.href = '/api/logout'}
+                className="w-full justify-start gap-3 h-12 touch-target mobile-tap text-fluid-base"
+              >
+                <LogOut className="w-5 h-5" />
+                Sign Out
+              </Button>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Desktop sidebar
   return (
     <div className="flex h-screen w-64 flex-col bg-sidebar border-r border-sidebar-border">
       {/* Logo */}
@@ -76,7 +177,7 @@ export function Sidebar() {
         {navigation.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.href;
-          
+
           return (
             <Button
               key={item.name}
@@ -108,16 +209,16 @@ export function Sidebar() {
             </span>
             <Crown className="w-4 h-4 text-accent" />
           </div>
-          
+
           <div className="text-xs opacity-90 mb-2">
             {postsUsed} / {postsLimit} posts this month
           </div>
-          
+
           <Progress 
             value={usagePercentage} 
             className="h-2 bg-white/20"
           />
-          
+
           <Button
             variant="link"
             size="sm"
@@ -142,7 +243,7 @@ export function Sidebar() {
               {getInitials((user as any)?.firstName, (user as any)?.lastName)}
             </div>
           )}
-          
+
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-sidebar-foreground truncate">
               {(user as any)?.firstName && (user as any)?.lastName 
@@ -154,7 +255,7 @@ export function Sidebar() {
               {(user as any)?.subscriptionTier || 'Starter'} Plan
             </p>
           </div>
-          
+
           <Button
             variant="ghost"
             size="sm"

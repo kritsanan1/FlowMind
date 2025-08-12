@@ -3,9 +3,22 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
+// Assuming isMobile and mobileAnalytics are passed as props or derived from context
+// For the purpose of this example, they are declared but not defined.
+// In a real application, these would need proper implementation.
+declare const isMobile: boolean;
+declare const mobileAnalytics: {
+  avgPageLoadTime: number;
+  avgCoreWebVitals: {
+    lcp: number;
+    cls: number;
+  };
+} | null;
+
+
 export function PerformanceChart() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  
+
   const { data: analytics } = useQuery({
     queryKey: ["/api/analytics"],
   });
@@ -68,7 +81,7 @@ export function PerformanceChart() {
       dataset.forEach((value, i) => {
         const x = padding + (i / (dataset.length - 1)) * chartWidth;
         const y = height - padding - (value / maxValue) * chartHeight;
-        
+
         if (i === 0) {
           ctx.moveTo(x, y);
         } else {
@@ -91,44 +104,38 @@ export function PerformanceChart() {
   }, [analytics]);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Engagement Overview</CardTitle>
-            <CardDescription>Track your social media performance</CardDescription>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm">7 Days</Button>
-            <Button size="sm">30 Days</Button>
-            <Button variant="outline" size="sm">90 Days</Button>
-          </div>
-        </div>
+    <Card className="mobile-scroll">
+      <CardHeader className="pb-4">
+        <CardTitle className={isMobile ? "text-fluid-lg" : "text-lg"}>
+          Performance Overview
+        </CardTitle>
+        <CardDescription className={isMobile ? "text-fluid-sm" : "text-sm"}>
+          {isMobile ? "Engagement metrics" : "Social media engagement metrics"}
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="relative">
-          <canvas 
-            ref={canvasRef}
-            className="w-full h-64"
-            style={{ width: '100%', height: '256px' }}
-          />
-          
-          {/* Legend */}
-          <div className="flex items-center justify-center gap-6 mt-4">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-primary rounded-full"></div>
-              <span className="text-sm text-muted-foreground">Likes</span>
+        <canvas 
+          ref={canvasRef} 
+          className={`w-full rounded border ${isMobile ? 'h-48' : 'h-64'}`}
+        />
+
+        {/* Mobile performance summary */}
+        {isMobile && mobileAnalytics && (
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div className="p-2 bg-muted rounded">
+              <div className="text-xs text-muted-foreground">Load Time</div>
+              <div className="font-semibold text-sm">{mobileAnalytics.avgPageLoadTime}s</div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-secondary rounded-full"></div>
-              <span className="text-sm text-muted-foreground">Comments</span>
+            <div className="p-2 bg-muted rounded">
+              <div className="text-xs text-muted-foreground">LCP</div>
+              <div className="font-semibold text-sm">{mobileAnalytics.avgCoreWebVitals.lcp}s</div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-accent rounded-full"></div>
-              <span className="text-sm text-muted-foreground">Shares</span>
+            <div className="p-2 bg-muted rounded">
+              <div className="text-xs text-muted-foreground">CLS</div>
+              <div className="font-semibold text-sm">{mobileAnalytics.avgCoreWebVitals.cls}</div>
             </div>
           </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );

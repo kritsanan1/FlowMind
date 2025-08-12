@@ -42,7 +42,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const posts = await storage.getPosts(userId, 30);
       const socialAccounts = await storage.getSocialAccounts(userId);
-      
+
       // Calculate analytics for last 30 days
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -205,7 +205,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const content = await geminiService.generateContent(topic, platforms, tone);
-      
+
       // Save as suggestion
       const suggestion = await storage.createContentSuggestion({
         userId,
@@ -238,19 +238,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics
-  app.get('/api/analytics', isAuthenticated, async (req: any, res) => {
+  app.get("/api/analytics", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { startDate, endDate } = req.query;
-      
+
       const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
       const end = endDate ? new Date(endDate as string) : new Date();
-      
+
       const analytics = await storage.getAnalytics(userId, start, end);
       res.json(analytics);
     } catch (error) {
       console.error("Error fetching analytics:", error);
       res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  // Mobile tracking endpoints
+  app.post("/api/mobile/metrics", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { mobileAnalyticsService } = await import("./services/mobileAnalytics");
+      await mobileAnalyticsService.trackMobileMetrics({
+        ...req.body,
+        userId: userId
+      });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error tracking mobile metrics:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.post("/api/mobile/interaction", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { mobileAnalyticsService } = await import("./services/mobileAnalytics");
+      await mobileAnalyticsService.trackMobileInteraction({
+        ...req.body,
+        userId: userId
+      });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error tracking mobile interaction:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/mobile/analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { mobileAnalyticsService } = await import("./services/mobileAnalytics");
+      const timeRange = req.query.timeRange as 'day' | 'week' | 'month' || 'week';
+      const analytics = await mobileAnalyticsService.getMobileAnalytics(
+        userId, 
+        timeRange
+      );
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error getting mobile analytics:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Lighthouse performance audit endpoint
+  app.post("/api/lighthouse/audit", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { lighthouseService } = await import("./services/lighthouse");
+      const { url } = req.body;
+
+      if (!url) {
+        return res.status(400).json({ error: "URL is required" });
+      }
+
+      const results = await lighthouseService.scheduledAudit(url);
+      res.json(results);
+    } catch (error) {
+      console.error("Error running Lighthouse audit:", error);
+      res.status(500).json({ error: "Internal server error" });
     }
   });
 

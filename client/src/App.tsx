@@ -4,6 +4,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { mobileTracker } from "@/lib/mobileTracker";
+import { useEffect } from "react";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import Compose from "./pages/compose";
@@ -14,7 +16,14 @@ import AIAssistant from "./pages/ai-assistant";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  // Initialize mobile tracking with user ID when authenticated
+  useEffect(() => {
+    if (isAuthenticated && user?.id) {
+      mobileTracker.setUserId(user.id);
+    }
+  }, [isAuthenticated, user?.id]);
 
   return (
     <Switch>
