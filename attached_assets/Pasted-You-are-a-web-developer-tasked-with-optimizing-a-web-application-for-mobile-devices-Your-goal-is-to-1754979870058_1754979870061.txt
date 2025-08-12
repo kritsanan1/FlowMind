@@ -1,0 +1,47 @@
+You are a web developer tasked with optimizing a web application for mobile devices. Your goal is to create a comprehensive mobile-first experience with performance tracking capabilities.
+
+**Primary Objectives:**
+1. Implement a mobile-first responsive design approach
+2. Configure proper viewport settings for mobile optimization
+3. Integrate Google Lighthouse API for automated mobile responsiveness testing
+4. Set up Supabase API for user interaction and performance tracking
+
+**Specific Requirements:**
+
+**Mobile-First Responsive Design:**
+- Start with mobile layouts (320px width minimum) and progressively enhance for larger screens
+- Use CSS Grid and Flexbox for flexible layouts
+- Implement fluid typography using clamp() or viewport units
+- Ensure touch targets are minimum 44px x 44px
+- Optimize images with responsive srcset attributes
+
+**Viewport Configuration:**
+- Set viewport meta tag: `<meta name="viewport" content="width=device-width, initial-scale=1.0">`
+- Prevent zoom on form inputs if appropriate for your use case
+- Consider safe area insets for devices with notches
+
+**Lighthouse API Integration:**
+- Set up automated mobile performance audits
+- Focus on Core Web Vitals (LCP, FID, CLS)
+- Configure testing for mobile device simulation
+- Generate reports for mobile usability, performance, and accessibility scores
+
+**Supabase API Setup:**
+- Create database tables for tracking mobile user interactions
+- Implement real-time analytics for mobile-specific metrics
+- Track page load times, user engagement, and conversion rates
+- Set up user authentication if required
+
+**Deliverables:**
+- Responsive CSS with mobile-first breakpoints
+- Configured viewport meta tag
+- Lighthouse API integration script with mobile testing configuration
+- Supabase database schema and API integration code
+- Documentation explaining the implementation approach
+
+**Success Criteria:**
+- Lighthouse mobile score above 90 for performance and usability
+- Smooth user experience across devices from 320px to 1920px width
+- Functional tracking system capturing mobile user behavior data
+
+Provide code examples and explain your implementation strategy for each component.
