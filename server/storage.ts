@@ -4,6 +4,11 @@ import {
   posts,
   contentSuggestions,
   analytics,
+  campaigns,
+  contentStrategies,
+  subscriptionPlans,
+  userSessions,
+  auditLogs,
   type User,
   type UpsertUser,
   type SocialAccount,
@@ -14,6 +19,14 @@ import {
   type InsertContentSuggestion,
   type Analytics,
   type InsertAnalytics,
+  type Campaign,
+  type InsertCampaign,
+  type ContentStrategy,
+  type InsertContentStrategy,
+  type SubscriptionPlan,
+  type UserSession,
+  type InsertUserSession,
+  type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte } from "drizzle-orm";
@@ -56,6 +69,29 @@ export interface IStorage {
   // Analytics
   getAnalytics(userId: string, startDate: Date, endDate: Date): Promise<Analytics[]>;
   createAnalytics(analytics: InsertAnalytics): Promise<Analytics>;
+
+  // Campaigns
+  getCampaigns(userId: string): Promise<Campaign[]>;
+  getCampaign(id: string): Promise<Campaign | undefined>;
+  createCampaign(campaign: InsertCampaign): Promise<Campaign>;
+  updateCampaign(id: string, updates: Partial<Campaign>): Promise<Campaign>;
+  deleteCampaign(id: string): Promise<void>;
+
+  // Content Strategies
+  getContentStrategies(userId: string, campaignId?: string): Promise<ContentStrategy[]>;
+  createContentStrategy(strategy: InsertContentStrategy): Promise<ContentStrategy>;
+  updateContentStrategy(id: string, updates: Partial<ContentStrategy>): Promise<ContentStrategy>;
+  deleteContentStrategy(id: string): Promise<void>;
+
+  // Subscription Plans
+  getSubscriptionPlans(): Promise<SubscriptionPlan[]>;
+  getSubscriptionPlan(id: string): Promise<SubscriptionPlan | undefined>;
+
+  // Audit Logging
+  createAuditLog(log: InsertAuditLog): Promise<void>;
+  getUserSessions(userId: string, limit?: number): Promise<UserSession[]>;
+  createUserSession(session: InsertUserSession): Promise<UserSession>;
+  endUserSession(sessionId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -172,6 +208,98 @@ export class DatabaseStorage implements IStorage {
       .where(eq(posts.id, id))
       .returning();
     return updated;
+  }
+
+
+
+  // Campaign operations
+  async getCampaigns(userId: string): Promise<Campaign[]> {
+    return await db.select().from(campaigns).where(eq(campaigns.userId, userId)).orderBy(desc(campaigns.createdAt));
+  }
+
+  async getCampaign(id: string): Promise<Campaign | undefined> {
+    const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, id));
+    return campaign;
+  }
+
+  async createCampaign(campaignData: InsertCampaign): Promise<Campaign> {
+    const [campaign] = await db.insert(campaigns).values(campaignData).returning();
+    return campaign;
+  }
+
+  async updateCampaign(id: string, updates: Partial<Campaign>): Promise<Campaign> {
+    const [campaign] = await db.update(campaigns)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(campaigns.id, id))
+      .returning();
+    return campaign;
+  }
+
+  async deleteCampaign(id: string): Promise<void> {
+    await db.delete(campaigns).where(eq(campaigns.id, id));
+  }
+
+  // Content Strategy operations
+  async getContentStrategies(userId: string, campaignId?: string): Promise<ContentStrategy[]> {
+    let query = db.select().from(contentStrategies).where(eq(contentStrategies.userId, userId));
+    
+    if (campaignId) {
+      query = query.where(eq(contentStrategies.campaignId, campaignId));
+    }
+    
+    return await query.orderBy(desc(contentStrategies.createdAt));
+  }
+
+  async createContentStrategy(strategyData: InsertContentStrategy): Promise<ContentStrategy> {
+    const [strategy] = await db.insert(contentStrategies).values(strategyData).returning();
+    return strategy;
+  }
+
+  async updateContentStrategy(id: string, updates: Partial<ContentStrategy>): Promise<ContentStrategy> {
+    const [strategy] = await db.update(contentStrategies)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(contentStrategies.id, id))
+      .returning();
+    return strategy;
+  }
+
+  async deleteContentStrategy(id: string): Promise<void> {
+    await db.delete(contentStrategies).where(eq(contentStrategies.id, id));
+  }
+
+  // Subscription Plans
+  async getSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+    return await db.select().from(subscriptionPlans)
+      .where(eq(subscriptionPlans.isActive, true))
+      .orderBy(subscriptionPlans.sortOrder);
+  }
+
+  async getSubscriptionPlan(id: string): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, id));
+    return plan;
+  }
+
+  // Audit Logging
+  async createAuditLog(logData: InsertAuditLog): Promise<void> {
+    await db.insert(auditLogs).values(logData);
+  }
+
+  async getUserSessions(userId: string, limit: number = 50): Promise<UserSession[]> {
+    return await db.select().from(userSessions)
+      .where(eq(userSessions.userId, userId))
+      .orderBy(desc(userSessions.sessionStart))
+      .limit(limit);
+  }
+
+  async createUserSession(sessionData: InsertUserSession): Promise<UserSession> {
+    const [session] = await db.insert(userSessions).values(sessionData).returning();
+    return session;
+  }
+
+  async endUserSession(sessionId: string): Promise<void> {
+    await db.update(userSessions)
+      .set({ sessionEnd: new Date() })
+      .where(eq(userSessions.id, sessionId));
   }
 
   async deletePost(id: string): Promise<void> {
