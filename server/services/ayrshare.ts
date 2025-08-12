@@ -11,7 +11,7 @@ interface AyrshareResponse {
   message?: string;
 }
 
-class AyrshareService {
+export class AyrshareService {
   private apiKey: string;
   private baseUrl = 'https://app.ayrshare.com/api';
 
@@ -27,7 +27,7 @@ class AyrshareService {
       throw new Error('Ayrshare API key not configured');
     }
 
-    const platforms = Array.isArray(post.platforms) 
+    const platforms = Array.isArray(post.platforms)
       ? post.platforms.map((p: any) => p.platform || p)
       : [];
 
@@ -57,87 +57,6 @@ class AyrshareService {
       return data;
     } catch (error) {
       console.error('Error publishing to Ayrshare:', error);
-      throw error;
-    }
-  }
-
-  async getPostAnalytics(postId: string): Promise<any> {
-    if (!this.apiKey) {
-      throw new Error('Ayrshare API key not configured');
-    }
-
-    try {
-      const response = await fetch(`${this.baseUrl}/analytics/post/${postId}`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Ayrshare API error: ${response.status} ${errorText}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching analytics from Ayrshare:', error);
-      throw error;
-    }
-  }
-
-  async getSocialProfiles(): Promise<any> {
-    if (!this.apiKey) {
-      throw new Error('Ayrshare API key not configured');
-    }
-
-    try {
-      const response = await fetch(`${this.baseUrl}/profiles`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Ayrshare API error: ${response.status} ${errorText}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching profiles from Ayrshare:', error);
-      throw error;
-    }
-  }
-}
-
-export const ayrshareService = new AyrshareService();
-export class AyrshareService {
-  private apiKey: string;
-  private baseUrl = 'https://app.ayrshare.com/api';
-
-  constructor() {
-    this.apiKey = process.env.AYRSHARE_API_KEY || '';
-    if (!this.apiKey) {
-      throw new Error('AYRSHARE_API_KEY is required');
-    }
-  }
-
-  async getUserProfiles(userId: string) {
-    try {
-      const response = await fetch(`${this.baseUrl}/profiles`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Ayrshare API error: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching user profiles:', error);
       throw error;
     }
   }
@@ -176,9 +95,59 @@ export class AyrshareService {
     }
   }
 
-  async getPostAnalytics(postId: string) {
+  async getPostAnalytics(postId: string): Promise<any> {
+    if (!this.apiKey) {
+      throw new Error('Ayrshare API key not configured');
+    }
+
     try {
       const response = await fetch(`${this.baseUrl}/analytics/post/${postId}`, {
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Ayrshare API error: ${response.status} ${errorText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching analytics from Ayrshare:', error);
+      throw error;
+    }
+  }
+
+  async getSocialProfiles(): Promise<any> {
+    if (!this.apiKey) {
+      throw new Error('Ayrshare API key not configured');
+    }
+
+    try {
+      const response = await fetch(`${this.baseUrl}/profiles`, {
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Ayrshare API error: ${response.status} ${errorText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching profiles from Ayrshare:', error);
+      throw error;
+    }
+  }
+
+  async getUserProfiles(userId: string) {
+    try {
+      const response = await fetch(`${this.baseUrl}/profiles`, {
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json'
@@ -191,7 +160,7 @@ export class AyrshareService {
 
       return await response.json();
     } catch (error) {
-      console.error('Error fetching post analytics:', error);
+      console.error('Error fetching user profiles:', error);
       throw error;
     }
   }
@@ -218,3 +187,5 @@ export class AyrshareService {
     }
   }
 }
+
+export const ayrshareService = new AyrshareService();

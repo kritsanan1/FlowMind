@@ -3,8 +3,9 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertPostSchema, insertContentSuggestionSchema, insertSocialAccountSchema } from "@shared/schema";
-import { ayrshareService } from "./services/ayrshare";
-import { geminiService } from "./services/gemini";
+import { ayrshareService } from "./services/ayrshare.js";
+import { geminiService } from "./services/gemini.js";
+import { mobileAnalyticsService } from "./services/mobileAnalytics.js";
 import { z } from "zod";
 
 // Subscription tiers and limits

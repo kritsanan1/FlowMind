@@ -1,118 +1,127 @@
-import { eq, desc } from "drizzle-orm";
-import { db } from "../db";
-import { users, posts } from "../../shared/schema";
 
-export interface MobileMetrics {
+interface CoreWebVitals {
+  lcp: number; // Largest Contentful Paint
+  cls: number; // Cumulative Layout Shift
+  fid: number; // First Input Delay
+}
+
+interface MobileMetrics {
   userId: string;
-  sessionId: string;
-  deviceType: 'mobile' | 'tablet' | 'desktop';
-  screenWidth: number;
-  screenHeight: number;
-  viewportWidth: number;
-  viewportHeight: number;
-  userAgent: string;
-  connectionType?: string;
   pageLoadTime: number;
-  firstContentfulPaint?: number;
-  largestContentfulPaint?: number;
-  firstInputDelay?: number;
-  cumulativeLayoutShift?: number;
-  interactionToNextPaint?: number;
+  coreWebVitals: CoreWebVitals;
+  deviceInfo: {
+    userAgent: string;
+    screenWidth: number;
+    screenHeight: number;
+    connectionType?: string;
+  };
   timestamp: Date;
-  pageUrl: string;
-  referrer?: string;
-  touchSupport: boolean;
-  orientation: 'portrait' | 'landscape';
 }
 
-export interface MobileInteraction {
-  userId: string;
-  sessionId: string;
-  interactionType: 'tap' | 'swipe' | 'scroll' | 'pinch' | 'long_press';
-  elementId?: string;
-  elementType?: string;
-  positionX: number;
-  positionY: number;
-  duration: number;
-  timestamp: Date;
-  pageUrl: string;
-}
+export class MobileAnalyticsService {
+  private metrics: MobileMetrics[] = [];
 
-class MobileAnalyticsService {
   async trackMobileMetrics(metrics: MobileMetrics): Promise<void> {
     try {
-      // Store in a mobile_metrics table (we'll create this in the schema)
-      console.log('Mobile metrics tracked:', {
-        userId: metrics.userId,
-        deviceType: metrics.deviceType,
-        screenSize: `${metrics.screenWidth}x${metrics.screenHeight}`,
-        pageLoadTime: metrics.pageLoadTime,
-        coreWebVitals: {
-          lcp: metrics.largestContentfulPaint,
-          fid: metrics.firstInputDelay,
-          cls: metrics.cumulativeLayoutShift,
-          inp: metrics.interactionToNextPaint
-        }
-      });
-
-      // For now, we'll extend the existing user table to track mobile usage
-      await db.update(users)
-        .set({
-          lastActiveAt: new Date(),
-          // Add mobile-specific fields to track usage patterns
-        })
-        .where(eq(users.id, metrics.userId));
-
+      // Store metrics (in production, save to database)
+      this.metrics.push(metrics);
+      
+      // Log performance issues
+      if (metrics.pageLoadTime > 3) {
+        console.warn(`Slow page load detected: ${metrics.pageLoadTime}s for user ${metrics.userId}`);
+      }
+      
+      if (metrics.coreWebVitals.lcp > 2.5) {
+        console.warn(`Poor LCP detected: ${metrics.coreWebVitals.lcp}s for user ${metrics.userId}`);
+      }
+      
+      if (metrics.coreWebVitals.cls > 0.1) {
+        console.warn(`High CLS detected: ${metrics.coreWebVitals.cls} for user ${metrics.userId}`);
+      }
     } catch (error) {
       console.error('Error tracking mobile metrics:', error);
     }
   }
 
-  async trackMobileInteraction(interaction: MobileInteraction): Promise<void> {
+  async getUserMobileAnalytics(userId: string): Promise<{
+    avgPageLoadTime: number;
+    avgCoreWebVitals: CoreWebVitals;
+    totalSessions: number;
+    deviceBreakdown: Record<string, number>;
+  } | null> {
     try {
-      console.log('Mobile interaction tracked:', {
-        userId: interaction.userId,
-        type: interaction.interactionType,
-        element: interaction.elementType,
-        position: `${interaction.positionX},${interaction.positionY}`,
-        duration: interaction.duration
+      const userMetrics = this.metrics.filter(m => m.userId === userId);
+      
+      if (userMetrics.length === 0) {
+        return null;
+      }
+
+      const avgPageLoadTime = userMetrics.reduce((sum, m) => sum + m.pageLoadTime, 0) / userMetrics.length;
+      
+      const avgCoreWebVitals = {
+        lcp: userMetrics.reduce((sum, m) => sum + m.coreWebVitals.lcp, 0) / userMetrics.length,
+        cls: userMetrics.reduce((sum, m) => sum + m.coreWebVitals.cls, 0) / userMetrics.length,
+        fid: userMetrics.reduce((sum, m) => sum + m.coreWebVitals.fid, 0) / userMetrics.length,
+      };
+
+      const deviceBreakdown: Record<string, number> = {};
+      userMetrics.forEach(m => {
+        const deviceKey = `${m.deviceInfo.screenWidth}x${m.deviceInfo.screenHeight}`;
+        deviceBreakdown[deviceKey] = (deviceBreakdown[deviceKey] || 0) + 1;
       });
 
-      // Track interaction patterns for mobile optimization
-      // This could help identify pain points in mobile UX
-
-    } catch (error) {
-      console.error('Error tracking mobile interaction:', error);
-    }
-  }
-
-  async getMobileAnalytics(userId: string, timeRange: 'day' | 'week' | 'month' = 'week') {
-    try {
-      // Return mobile-specific analytics
       return {
-        deviceBreakdown: {
-          mobile: 75,
-          tablet: 15,
-          desktop: 10
-        },
-        avgPageLoadTime: 1.2,
-        avgCoreWebVitals: {
-          lcp: 2.1,
-          fid: 89,
-          cls: 0.05,
-          inp: 120
-        },
-        topMobilePages: [
-          { page: '/dashboard', visits: 145, avgLoadTime: 1.1 },
-          { page: '/compose', visits: 89, avgLoadTime: 1.3 },
-          { page: '/schedule', visits: 67, avgLoadTime: 1.0 }
-        ],
-        mobileBounceRate: 0.23,
-        avgSessionDuration: 4.2
+        avgPageLoadTime,
+        avgCoreWebVitals,
+        totalSessions: userMetrics.length,
+        deviceBreakdown
       };
     } catch (error) {
       console.error('Error getting mobile analytics:', error);
       return null;
+    }
+  }
+
+  async getGlobalMobileStats(): Promise<{
+    totalMobileSessions: number;
+    avgMobilePageLoad: number;
+    mobileConversionRate: number;
+    topMobileDevices: Array<{ device: string; count: number }>;
+  }> {
+    try {
+      const mobileMetrics = this.metrics.filter(m => 
+        m.deviceInfo.screenWidth <= 768
+      );
+
+      const avgMobilePageLoad = mobileMetrics.length > 0
+        ? mobileMetrics.reduce((sum, m) => sum + m.pageLoadTime, 0) / mobileMetrics.length
+        : 0;
+
+      const deviceCounts: Record<string, number> = {};
+      mobileMetrics.forEach(m => {
+        const deviceKey = `${m.deviceInfo.screenWidth}x${m.deviceInfo.screenHeight}`;
+        deviceCounts[deviceKey] = (deviceCounts[deviceKey] || 0) + 1;
+      });
+
+      const topMobileDevices = Object.entries(deviceCounts)
+        .map(([device, count]) => ({ device, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+
+      return {
+        totalMobileSessions: mobileMetrics.length,
+        avgMobilePageLoad,
+        mobileConversionRate: 0.12, // Placeholder - calculate based on actual conversion data
+        topMobileDevices
+      };
+    } catch (error) {
+      console.error('Error getting global mobile stats:', error);
+      return {
+        totalMobileSessions: 0,
+        avgMobilePageLoad: 0,
+        mobileConversionRate: 0,
+        topMobileDevices: []
+      };
     }
   }
 }
