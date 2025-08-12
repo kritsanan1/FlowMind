@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql } from "drizzle-orm";
 import {
   index,
   jsonb,
@@ -21,12 +21,14 @@ export const sessions = pgTable(
     sess: jsonb("sess").notNull(),
     expire: timestamp("expire").notNull(),
   },
-  (table) => [index("IDX_session_expire").on(table.expire)],
+  (table) => [index("IDX_session_expire").on(table.expire)]
 );
 
 // User storage table for Replit Auth
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
@@ -51,9 +53,90 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Campaigns table for organizing content strategies (moved up)
+export const campaigns = pgTable("campaigns", {
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  status: varchar("status").default("draft"), // draft, active, paused, completed
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  targetAudience: jsonb("target_audience"),
+  goals: jsonb("goals"), // Campaign objectives
+  budget: integer("budget"), // Budget in cents
+  platforms: jsonb("platforms"), // Target platforms
+  tags: jsonb("tags"), // Campaign tags
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Content strategies table (moved up)
+export const contentStrategies = pgTable("content_strategies", {
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
+  campaignId: varchar("campaign_id").references(() => campaigns.id, {
+    onDelete: "cascade",
+  }),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  contentType: varchar("content_type"), // video, image, text, story, reel
+  tone: varchar("tone"), // professional, casual, humorous, educational
+  keywords: jsonb("keywords"), // SEO keywords
+  hashtags: jsonb("hashtags"), // Recommended hashtags
+  postingSchedule: jsonb("posting_schedule"), // When to post
+  isTemplate: boolean("is_template").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User sessions for audit and analytics (moved up)
+export const userSessions = pgTable("user_sessions", {
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
+  sessionStart: timestamp("session_start").defaultNow(),
+  sessionEnd: timestamp("session_end"),
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  country: varchar("country"),
+  city: varchar("city"),
+  device: varchar("device"), // mobile, desktop, tablet
+  browser: varchar("browser"),
+  actionsCount: integer("actions_count").default(0),
+});
+
+// Audit logs for security and compliance (moved up)
+export const auditLogs = pgTable("audit_logs", {
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  action: varchar("action").notNull(), // login, post_created, account_connected, etc.
+  resourceType: varchar("resource_type"), // user, post, campaign, etc.
+  resourceId: varchar("resource_id"),
+  details: jsonb("details"), // Additional context
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Social media accounts connected by users
 export const socialAccounts = pgTable("social_accounts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id),
   platform: varchar("platform").notNull(), // facebook, instagram, linkedin, twitter, etc.
   accountId: varchar("account_id").notNull(),
@@ -69,10 +152,19 @@ export const socialAccounts = pgTable("social_accounts", {
 
 // Posts created by users
 export const posts = pgTable("posts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }),
-  campaignId: varchar("campaign_id").references(() => campaigns.id, { onDelete: "set null" }),
-  contentStrategyId: varchar("content_strategy_id").references(() => contentStrategies.id, { onDelete: "set null" }),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
+  campaignId: varchar("campaign_id").references(() => campaigns.id, {
+    onDelete: "set null",
+  }),
+  contentStrategyId: varchar("content_strategy_id").references(
+    () => contentStrategies.id,
+    { onDelete: "set null" }
+  ),
   title: varchar("title"),
   content: text("content").notNull(),
   imageUrl: varchar("image_url"),
@@ -96,7 +188,9 @@ export const posts = pgTable("posts", {
 
 // Content suggestions generated by AI
 export const contentSuggestions = pgTable("content_suggestions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id),
   topic: varchar("topic").notNull(),
   content: text("content").notNull(),
@@ -108,7 +202,9 @@ export const contentSuggestions = pgTable("content_suggestions", {
 
 // Analytics data
 export const analytics = pgTable("analytics", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id),
   postId: varchar("post_id").references(() => posts.id),
   platform: varchar("platform").notNull(),
@@ -121,10 +217,6 @@ export const analytics = pgTable("analytics", {
   comments: integer("comments").default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
-
-// Schema types
-export type UpsertUser = typeof users.$inferInsert;
-export type User = typeof users.$inferSelect;
 
 // Subscription plans table
 export const subscriptionPlans = pgTable("subscription_plans", {
@@ -140,11 +232,19 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   maxSocialAccounts: integer("max_social_accounts").default(3),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow()
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans);
-export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
+// Schema types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+
+// Insert schemas and types (now placed after all table definitions)
+export const insertSubscriptionPlanSchema =
+  createInsertSchema(subscriptionPlans);
+export type InsertSubscriptionPlan = z.infer<
+  typeof insertSubscriptionPlanSchema
+>;
 export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
 
 export const insertCampaignSchema = createInsertSchema(campaigns).omit({
@@ -155,7 +255,9 @@ export const insertCampaignSchema = createInsertSchema(campaigns).omit({
 export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
 export type Campaign = typeof campaigns.$inferSelect;
 
-export const insertContentStrategySchema = createInsertSchema(contentStrategies).omit({
+export const insertContentStrategySchema = createInsertSchema(
+  contentStrategies
+).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -176,7 +278,9 @@ export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 export type AuditLog = typeof auditLogs.$inferSelect;
 
-export const insertSocialAccountSchema = createInsertSchema(socialAccounts).omit({
+export const insertSocialAccountSchema = createInsertSchema(
+  socialAccounts
+).omit({
   id: true,
   createdAt: true,
 });
@@ -191,11 +295,15 @@ export const insertPostSchema = createInsertSchema(posts).omit({
 export type InsertPost = z.infer<typeof insertPostSchema>;
 export type Post = typeof posts.$inferSelect;
 
-export const insertContentSuggestionSchema = createInsertSchema(contentSuggestions).omit({
+export const insertContentSuggestionSchema = createInsertSchema(
+  contentSuggestions
+).omit({
   id: true,
   createdAt: true,
 });
-export type InsertContentSuggestion = z.infer<typeof insertContentSuggestionSchema>;
+export type InsertContentSuggestion = z.infer<
+  typeof insertContentSuggestionSchema
+>;
 export type ContentSuggestion = typeof contentSuggestions.$inferSelect;
 
 export const insertAnalyticsSchema = createInsertSchema(analytics).omit({
@@ -204,66 +312,3 @@ export const insertAnalyticsSchema = createInsertSchema(analytics).omit({
 });
 export type InsertAnalytics = z.infer<typeof insertAnalyticsSchema>;
 export type Analytics = typeof analytics.$inferSelect;
-
-// Campaigns table for organizing content strategies
-export const campaigns = pgTable("campaigns", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }),
-  name: varchar("name").notNull(),
-  description: text("description"),
-  status: varchar("status").default("draft"), // draft, active, paused, completed
-  startDate: timestamp("start_date"),
-  endDate: timestamp("end_date"),
-  targetAudience: jsonb("target_audience"),
-  goals: jsonb("goals"), // Campaign objectives
-  budget: integer("budget"), // Budget in cents
-  platforms: jsonb("platforms"), // Target platforms
-  tags: jsonb("tags"), // Campaign tags
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Content strategies table
-export const contentStrategies = pgTable("content_strategies", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }),
-  campaignId: varchar("campaign_id").references(() => campaigns.id, { onDelete: "cascade" }),
-  name: varchar("name").notNull(),
-  description: text("description"),
-  contentType: varchar("content_type"), // video, image, text, story, reel
-  tone: varchar("tone"), // professional, casual, humorous, educational
-  keywords: jsonb("keywords"), // SEO keywords
-  hashtags: jsonb("hashtags"), // Recommended hashtags
-  postingSchedule: jsonb("posting_schedule"), // When to post
-  isTemplate: boolean("is_template").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// User sessions for audit and analytics
-export const userSessions = pgTable("user_sessions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }),
-  sessionStart: timestamp("session_start").defaultNow(),
-  sessionEnd: timestamp("session_end"),
-  ipAddress: varchar("ip_address"),
-  userAgent: text("user_agent"),
-  country: varchar("country"),
-  city: varchar("city"),
-  device: varchar("device"), // mobile, desktop, tablet
-  browser: varchar("browser"),
-  actionsCount: integer("actions_count").default(0),
-});
-
-// Audit logs for security and compliance
-export const auditLogs = pgTable("audit_logs", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id),
-  action: varchar("action").notNull(), // login, post_created, account_connected, etc.
-  resourceType: varchar("resource_type"), // user, post, campaign, etc.
-  resourceId: varchar("resource_id"),
-  details: jsonb("details"), // Additional context
-  ipAddress: varchar("ip_address"),
-  userAgent: text("user_agent"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
