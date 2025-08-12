@@ -1,190 +1,211 @@
-interface AyrsharePost {
+
+export interface AyrsharePostData {
   post: string;
   platforms: string[];
   mediaUrls?: string[];
   scheduleDate?: string;
+  shortenLinks?: boolean;
+  facebookOptions?: {
+    isPhoto?: boolean;
+    imageDescription?: string;
+  };
+  instagramOptions?: {
+    imageDescription?: string;
+  };
+  linkedInOptions?: {
+    commentForLinkedIn?: string;
+  };
+  twitterOptions?: {
+    twitterThreads?: string[];
+  };
 }
 
-interface AyrshareResponse {
-  status: string;
-  id?: string;
-  message?: string;
+export interface AyrshareProfile {
+  platform: string;
+  platformId: string;
+  profileKey: string;
+  name: string;
+  username?: string;
+  profilePicture?: string;
+  followerCount?: number;
+  isVerified?: boolean;
 }
 
 export class AyrshareService {
   private apiKey: string;
-  private baseUrl = 'https://app.ayrshare.com/api';
+  private baseUrl = "https://app.ayrshare.com/api";
 
   constructor() {
-    this.apiKey = process.env.AYRSHARE_API_KEY || '';
+    this.apiKey = process.env.AYRSHARE_API_KEY!;
     if (!this.apiKey) {
-      console.warn('AYRSHARE_API_KEY not found in environment variables');
+      throw new Error("AYRSHARE_API_KEY environment variable is required");
     }
   }
 
-  async publishPost(post: any): Promise<AyrshareResponse> {
-    if (!this.apiKey) {
-      throw new Error('Ayrshare API key not configured');
+  private async makeRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+    
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${this.apiKey}`,
+        ...options.headers,
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error(`Ayrshare API error: ${response.status} - ${errorData}`);
     }
 
-    const platforms = Array.isArray(post.platforms)
-      ? post.platforms.map((p: any) => p.platform || p)
-      : [];
+    return response.json();
+  }
 
-    const payload: AyrsharePost = {
-      post: post.content,
-      platforms,
-      mediaUrls: post.imageUrl ? [post.imageUrl] : undefined,
-      scheduleDate: post.scheduledAt ? new Date(post.scheduledAt).toISOString() : undefined,
+  // Post content to social media platforms
+  async publishPost(postData: AyrsharePostData) {
+    try {
+      const result = await this.makeRequest('/post', {
+        method: 'POST',
+        body: JSON.stringify(postData),
+      });
+      
+      console.log('Post published successfully:', result);
+      return result;
+    } catch (error) {
+      console.error('Error publishing post:', error);
+      throw error;
+    }
+  }
+
+  // Get connected social media profiles
+  async getProfiles(): Promise<AyrshareProfile[]> {
+    try {
+      const result = await this.makeRequest<{ profiles: AyrshareProfile[] }>('/profiles');
+      return result.profiles || [];
+    } catch (error) {
+      console.error('Error fetching profiles:', error);
+      throw error;
+    }
+  }
+
+  // Get post analytics
+  async getPostAnalytics(postId: string) {
+    try {
+      const result = await this.makeRequest(`/analytics/post/${postId}`);
+      return result;
+    } catch (error) {
+      console.error('Error fetching post analytics:', error);
+      throw error;
+    }
+  }
+
+  // Get account analytics
+  async getAccountAnalytics(platform?: string, startDate?: string, endDate?: string) {
+    try {
+      const params = new URLSearchParams();
+      if (platform) params.append('platform', platform);
+      if (startDate) params.append('startDate', startDate);
+      if (endDate) params.append('endDate', endDate);
+      
+      const endpoint = `/analytics${params.toString() ? `?${params.toString()}` : ''}`;
+      const result = await this.makeRequest(endpoint);
+      return result;
+    } catch (error) {
+      console.error('Error fetching account analytics:', error);
+      throw error;
+    }
+  }
+
+  // Delete a scheduled post
+  async deletePost(postId: string) {
+    try {
+      const result = await this.makeRequest(`/delete/${postId}`, {
+        method: 'DELETE',
+      });
+      return result;
+    } catch (error) {
+      console.error('Error deleting post:', error);
+      throw error;
+    }
+  }
+
+  // Get post history
+  async getPostHistory(lastRecords = 50, lastDays = 30) {
+    try {
+      const params = new URLSearchParams({
+        lastRecords: lastRecords.toString(),
+        lastDays: lastDays.toString(),
+      });
+      
+      const result = await this.makeRequest(`/history?${params.toString()}`);
+      return result;
+    } catch (error) {
+      console.error('Error fetching post history:', error);
+      throw error;
+    }
+  }
+
+  // Upload media to Ayrshare
+  async uploadMedia(mediaUrl: string, fileName?: string) {
+    try {
+      const uploadData = {
+        url: mediaUrl,
+        fileName: fileName || 'upload'
+      };
+      
+      const result = await this.makeRequest('/upload', {
+        method: 'POST',
+        body: JSON.stringify(uploadData),
+      });
+      return result;
+    } catch (error) {
+      console.error('Error uploading media:', error);
+      throw error;
+    }
+  }
+
+  // Validate platform availability
+  validatePlatforms(platforms: string[]): { valid: string[], invalid: string[] } {
+    const supportedPlatforms = [
+      'facebook', 'instagram', 'twitter', 'linkedin', 
+      'tiktok', 'youtube', 'pinterest', 'reddit', 'gmb'
+    ];
+    
+    const valid = platforms.filter(platform => 
+      supportedPlatforms.includes(platform.toLowerCase())
+    );
+    
+    const invalid = platforms.filter(platform => 
+      !supportedPlatforms.includes(platform.toLowerCase())
+    );
+    
+    return { valid, invalid };
+  }
+
+  // Generate platform-specific content optimizations
+  optimizeContentForPlatform(content: string, platform: string): string {
+    const platformOptimizations: Record<string, (content: string) => string> = {
+      twitter: (content) => {
+        // Truncate to Twitter's character limit
+        return content.length > 280 ? content.substring(0, 277) + '...' : content;
+      },
+      linkedin: (content) => {
+        // Add professional tone suggestions
+        return content;
+      },
+      instagram: (content) => {
+        // Suggest hashtag placement
+        return content;
+      },
+      facebook: (content) => {
+        // Optimize for engagement
+        return content;
+      }
     };
 
-    try {
-      const response = await fetch(`${this.baseUrl}/post`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Ayrshare API error: ${response.status} ${errorText}`);
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error('Error publishing to Ayrshare:', error);
-      throw error;
-    }
-  }
-
-  async createPost(postData: {
-    post: string;
-    platforms: string[];
-    mediaUrls?: string[];
-    scheduleDate?: Date;
-  }) {
-    try {
-      const payload = {
-        post: postData.post,
-        platforms: postData.platforms,
-        ...(postData.mediaUrls && { mediaUrls: postData.mediaUrls }),
-        ...(postData.scheduleDate && { scheduleDate: postData.scheduleDate.toISOString() })
-      };
-
-      const response = await fetch(`${this.baseUrl}/post`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        throw new Error(`Ayrshare API error: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error creating post:', error);
-      throw error;
-    }
-  }
-
-  async getPostAnalytics(postId: string): Promise<any> {
-    if (!this.apiKey) {
-      throw new Error('Ayrshare API key not configured');
-    }
-
-    try {
-      const response = await fetch(`${this.baseUrl}/analytics/post/${postId}`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Ayrshare API error: ${response.status} ${errorText}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching analytics from Ayrshare:', error);
-      throw error;
-    }
-  }
-
-  async getSocialProfiles(): Promise<any> {
-    if (!this.apiKey) {
-      throw new Error('Ayrshare API key not configured');
-    }
-
-    try {
-      const response = await fetch(`${this.baseUrl}/profiles`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Ayrshare API error: ${response.status} ${errorText}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching profiles from Ayrshare:', error);
-      throw error;
-    }
-  }
-
-  async getUserProfiles(userId: string) {
-    try {
-      const response = await fetch(`${this.baseUrl}/profiles`, {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Ayrshare API error: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching user profiles:', error);
-      throw error;
-    }
-  }
-
-  async connectSocialAccount(platform: string, accessToken: string) {
-    try {
-      const response = await fetch(`${this.baseUrl}/profiles/${platform}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ accessToken })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Ayrshare API error: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error connecting social account:', error);
-      throw error;
-    }
+    const optimizer = platformOptimizations[platform.toLowerCase()];
+    return optimizer ? optimizer(content) : content;
   }
 }
 

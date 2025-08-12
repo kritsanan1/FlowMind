@@ -13,6 +13,7 @@ import Schedule from "./pages/schedule";
 import Analytics from "./pages/analytics";
 import Accounts from "./pages/accounts";
 import AIAssistant from "./pages/ai-assistant";
+import Onboarding from "./pages/onboarding";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -29,6 +30,8 @@ function Router() {
     <Switch>
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
+      ) : user && !user.onboardingCompleted ? (
+        <Route path="/" component={Onboarding} />
       ) : (
         <>
           <Route path="/" component={Dashboard} />

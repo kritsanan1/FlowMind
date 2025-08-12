@@ -302,6 +302,185 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Onboarding completion
+  app.post("/api/onboarding/complete", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { displayName, bio, businessType, goals, preferredPlatforms } = req.body;
+
+      // Update user profile with onboarding data
+      await storage.updateUserProfile(userId, {
+        displayName,
+        bio,
+        businessType,
+        goals: JSON.stringify(goals),
+        preferredPlatforms: JSON.stringify(preferredPlatforms),
+        onboardingCompleted: true,
+        onboardingCompletedAt: new Date()
+      });
+
+      res.json({ message: "Onboarding completed successfully" });
+    } catch (error) {
+      console.error("Error completing onboarding:", error);
+      res.status(500).json({ message: "Failed to complete onboarding" });
+    }
+  });
+
+  // Subscription management
+  app.get("/api/subscription/plans", async (req, res) => {
+    try {
+      const plans = [
+        {
+          id: "starter",
+          name: "Starter",
+          price: 9.99,
+          interval: "month",
+          features: [
+            "50 posts per month",
+            "100 AI credits",
+            "3 social accounts",
+            "Basic analytics",
+            "Email support"
+          ],
+          limits: SUBSCRIPTION_LIMITS.starter
+        },
+        {
+          id: "professional",
+          name: "Professional",
+          price: 29.99,
+          interval: "month",
+          features: [
+            "500 posts per month",
+            "1,000 AI credits",
+            "10 social accounts",
+            "Advanced analytics",
+            "Priority support",
+            "Content scheduling"
+          ],
+          limits: SUBSCRIPTION_LIMITS.professional
+        },
+        {
+          id: "enterprise",
+          name: "Enterprise",
+          price: 99.99,
+          interval: "month",
+          features: [
+            "2,000 posts per month",
+            "5,000 AI credits",
+            "Unlimited social accounts",
+            "White-label options",
+            "24/7 phone support",
+            "Custom integrations"
+          ],
+          limits: SUBSCRIPTION_LIMITS.enterprise
+        },
+        {
+          id: "agency",
+          name: "Agency",
+          price: 199.99,
+          interval: "month",
+          features: [
+            "Unlimited posts",
+            "Unlimited AI credits",
+            "Unlimited social accounts",
+            "Multi-client management",
+            "Dedicated account manager",
+            "Custom branding"
+          ],
+          limits: SUBSCRIPTION_LIMITS.agency
+        }
+      ];
+      
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  app.get("/api/subscription/usage", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const currentLimits = SUBSCRIPTION_LIMITS[user.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS];
+      const usage = {
+        tier: user.subscriptionTier,
+        monthlyPosts: {
+          used: user.monthlyPostsUsed || 0,
+          limit: currentLimits.monthlyPosts,
+          unlimited: currentLimits.monthlyPosts === -1
+        },
+        aiCredits: {
+          used: user.aiCreditsUsed || 0,
+          limit: currentLimits.aiCredits,
+          unlimited: currentLimits.aiCredits === -1
+        },
+        accounts: {
+          used: (await storage.getSocialAccounts(userId)).length,
+          limit: currentLimits.accounts,
+          unlimited: currentLimits.accounts === -1
+        }
+      };
+
+      res.json(usage);
+    } catch (error) {
+      console.error("Error fetching subscription usage:", error);
+      res.status(500).json({ message: "Failed to fetch subscription usage" });
+    }
+  });
+
+  app.post("/api/subscription/upgrade", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { planId } = req.body;
+
+      if (!Object.keys(SUBSCRIPTION_LIMITS).includes(planId)) {
+        return res.status(400).json({ message: "Invalid subscription plan" });
+      }
+
+      // In a real implementation, this would integrate with Stripe
+      // For now, we'll simulate the upgrade
+      await storage.updateUserSubscription(userId, planId);
+
+      res.json({ 
+        message: "Subscription upgraded successfully",
+        newTier: planId 
+      });
+    } catch (error) {
+      console.error("Error upgrading subscription:", error);
+      res.status(500).json({ message: "Failed to upgrade subscription" });
+    }
+  });
+
+  // Feature access middleware
+  app.use("/api/ai/*", isAuthenticated, async (req: any, res, next) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const creditLimit = SUBSCRIPTION_LIMITS[user.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS]?.aiCredits;
+      if (creditLimit !== -1 && (user.aiCreditsUsed || 0) >= creditLimit) {
+        return res.status(403).json({ 
+          message: "AI credits limit reached",
+          upgradeRequired: true,
+          currentTier: user.subscriptionTier
+        });
+      }
+
+      next();
+    } catch (error) {
+      console.error("Error checking AI feature access:", error);
+      res.status(500).json({ message: "Failed to verify feature access" });
+    }
+  });
+
   // Lighthouse performance audit endpoint
   app.post("/api/lighthouse/audit", isAuthenticated, async (req: any, res) => {
     try {

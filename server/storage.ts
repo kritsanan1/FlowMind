@@ -23,13 +23,23 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserUsage(userId: string, postsUsed: number, aiCreditsUsed: number): Promise<void>;
-  
+  updateUserProfile(userId: string, profileData: {
+    displayName?: string;
+    bio?: string;
+    businessType?: string;
+    goals?: string;
+    preferredPlatforms?: string;
+    onboardingCompleted?: boolean;
+    onboardingCompletedAt?: Date;
+  }): Promise<void>;
+  updateUserSubscription(userId: string, newTier: string): Promise<void>;
+
   // Social accounts
   getSocialAccounts(userId: string): Promise<SocialAccount[]>;
   createSocialAccount(account: InsertSocialAccount): Promise<SocialAccount>;
   updateSocialAccount(id: string, updates: Partial<SocialAccount>): Promise<SocialAccount>;
   deleteSocialAccount(id: string): Promise<void>;
-  
+
   // Posts
   getPosts(userId: string, limit?: number): Promise<Post[]>;
   getPost(id: string): Promise<Post | undefined>;
@@ -37,12 +47,12 @@ export interface IStorage {
   updatePost(id: string, updates: Partial<Post>): Promise<Post>;
   deletePost(id: string): Promise<void>;
   getScheduledPosts(userId: string): Promise<Post[]>;
-  
+
   // Content suggestions
   getContentSuggestions(userId: string, limit?: number): Promise<ContentSuggestion[]>;
   createContentSuggestion(suggestion: InsertContentSuggestion): Promise<ContentSuggestion>;
   markSuggestionAsUsed(id: string): Promise<void>;
-  
+
   // Analytics
   getAnalytics(userId: string, startDate: Date, endDate: Date): Promise<Analytics[]>;
   createAnalytics(analytics: InsertAnalytics): Promise<Analytics>;
@@ -77,6 +87,30 @@ export class DatabaseStorage implements IStorage {
         monthlyPostsUsed: postsUsed,
         aiCreditsUsed: aiCreditsUsed,
         updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserProfile(userId: string, profileData: {
+    displayName?: string;
+    bio?: string;
+    businessType?: string;
+    goals?: string;
+    preferredPlatforms?: string;
+    onboardingCompleted?: boolean;
+    onboardingCompletedAt?: Date;
+  }) {
+    await db.update(users)
+      .set(profileData)
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserSubscription(userId: string, newTier: string) {
+    await db.update(users)
+      .set({ 
+        subscriptionTier: newTier,
+        monthlyPostsUsed: 0, // Reset usage on tier change
+        aiCreditsUsed: 0
       })
       .where(eq(users.id, userId));
   }
