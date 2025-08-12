@@ -10,12 +10,12 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { 
-  Wand2, 
-  Calendar, 
-  Clock, 
-  Image as ImageIcon, 
-  Video, 
+import {
+  Wand2,
+  Calendar,
+  Clock,
+  Image as ImageIcon,
+  Video,
   Hash,
   Target,
   Lightbulb,
@@ -29,9 +29,15 @@ import {
   Instagram,
   Twitter,
   Linkedin,
-  Youtube
+  Youtube,
 } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
@@ -45,26 +51,54 @@ const PLATFORMS = [
 ];
 
 const CONTENT_TYPES = [
-  { id: "promotional", name: "Promotional", description: "Sales and product content" },
+  {
+    id: "promotional",
+    name: "Promotional",
+    description: "Sales and product content",
+  },
   { id: "educational", name: "Educational", description: "Tips and tutorials" },
-  { id: "entertainment", name: "Entertainment", description: "Fun and engaging content" },
-  { id: "news", name: "News & Updates", description: "Company and industry news" },
-  { id: "user-generated", name: "User Generated", description: "Customer content and testimonials" },
+  {
+    id: "entertainment",
+    name: "Entertainment",
+    description: "Fun and engaging content",
+  },
+  {
+    id: "news",
+    name: "News & Updates",
+    description: "Company and industry news",
+  },
+  {
+    id: "user-generated",
+    name: "User Generated",
+    description: "Customer content and testimonials",
+  },
 ];
 
 const TONES = [
-  { id: "professional", name: "Professional", description: "Formal and business-focused" },
+  {
+    id: "professional",
+    name: "Professional",
+    description: "Formal and business-focused",
+  },
   { id: "casual", name: "Casual", description: "Friendly and conversational" },
   { id: "humorous", name: "Humorous", description: "Funny and entertaining" },
-  { id: "educational", name: "Educational", description: "Informative and helpful" },
-  { id: "inspiring", name: "Inspiring", description: "Motivational and uplifting" },
+  {
+    id: "educational",
+    name: "Educational",
+    description: "Informative and helpful",
+  },
+  {
+    id: "inspiring",
+    name: "Inspiring",
+    description: "Motivational and uplifting",
+  },
 ];
 
 export default function Compose() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const { toast } = useToast();
-  
+
   // Form state
   const [content, setContent] = useState("");
   const [topic, setTopic] = useState("");
@@ -84,7 +118,12 @@ export default function Compose() {
 
   // AI content generation mutation
   const generateContentMutation = useMutation({
-    mutationFn: async (params: { topic: string; platforms: string[]; tone: string; contentType: string }) => {
+    mutationFn: async (params: {
+      topic: string;
+      platforms: string[];
+      tone: string;
+      contentType: string;
+    }) => {
       const response = await fetch("/api/ai/generate-content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -206,13 +245,13 @@ export default function Compose() {
   };
 
   const handleRemoveHashtag = (hashtag: string) => {
-    setHashtags(hashtags.filter(h => h !== hashtag));
+    setHashtags(hashtags.filter((h) => h !== hashtag));
   };
 
   const handleTogglePlatform = (platformId: string) => {
-    setSelectedPlatforms(prev => 
-      prev.includes(platformId) 
-        ? prev.filter(p => p !== platformId)
+    setSelectedPlatforms((prev) =>
+      prev.includes(platformId)
+        ? prev.filter((p) => p !== platformId)
         : [...prev, platformId]
     );
   };
@@ -266,22 +305,30 @@ export default function Compose() {
   return (
     <div className="flex h-screen bg-background">
       {!isMobile && <Sidebar />}
-      
+
       <div className="flex-1 flex flex-col overflow-hidden">
-        <header className={`bg-card shadow-sm border-b border-border px-6 py-4 ${isMobile ? 'pt-16' : ''}`}>
+        <header
+          className={`bg-card shadow-sm border-b border-border px-6 py-4 ${isMobile ? "pt-16" : ""}`}
+        >
           <div>
-            <h1 className={`font-display font-bold text-foreground ${isMobile ? 'text-xl' : 'text-2xl'}`}>
+            <h1
+              className={`font-display font-bold text-foreground ${isMobile ? "text-xl" : "text-2xl"}`}
+            >
               Content Strategy & Composer
             </h1>
-            <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-base'}`}>
-              Create, optimize, and publish your social media content with AI assistance
+            <p
+              className={`text-muted-foreground ${isMobile ? "text-sm" : "text-base"}`}
+            >
+              Create, optimize, and publish your social media content with AI
+              assistance
             </p>
           </div>
         </header>
 
-        <main className={`flex-1 overflow-y-auto p-6 ${isMobile ? 'pb-20' : ''}`}>
+        <main
+          className={`flex-1 overflow-y-auto p-6 ${isMobile ? "pb-20" : ""}`}
+        >
           <div className={`mx-auto max-w-4xl space-y-6`}>
-            
             {/* AI Content Generation Section */}
             <Card>
               <CardHeader>
@@ -312,7 +359,9 @@ export default function Compose() {
                           <SelectItem key={type.id} value={type.id}>
                             <div>
                               <div className="font-medium">{type.name}</div>
-                              <div className="text-xs text-muted-foreground">{type.description}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {type.description}
+                              </div>
                             </div>
                           </SelectItem>
                         ))}
@@ -330,7 +379,9 @@ export default function Compose() {
                           <SelectItem key={t.id} value={t.id}>
                             <div>
                               <div className="font-medium">{t.name}</div>
-                              <div className="text-xs text-muted-foreground">{t.description}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {t.description}
+                              </div>
                             </div>
                           </SelectItem>
                         ))}
@@ -342,7 +393,9 @@ export default function Compose() {
                     <div className="flex flex-wrap gap-2">
                       {PLATFORMS.map((platform) => {
                         const Icon = platform.icon;
-                        const isSelected = selectedPlatforms.includes(platform.id);
+                        const isSelected = selectedPlatforms.includes(
+                          platform.id
+                        );
                         return (
                           <Button
                             key={platform.id}
@@ -351,7 +404,12 @@ export default function Compose() {
                             onClick={() => handleTogglePlatform(platform.id)}
                             className="flex items-center gap-2"
                           >
-                            <Icon className="h-4 w-4" style={{ color: isSelected ? "white" : platform.color }} />
+                            <Icon
+                              className="h-4 w-4"
+                              style={{
+                                color: isSelected ? "white" : platform.color,
+                              }}
+                            />
                             {platform.name}
                           </Button>
                         );
@@ -359,8 +417,8 @@ export default function Compose() {
                     </div>
                   </div>
                 </div>
-                
-                <Button 
+
+                <Button
                   onClick={handleGenerateContent}
                   disabled={generateContentMutation.isPending}
                   className="w-full"
@@ -414,16 +472,26 @@ export default function Compose() {
                       placeholder="Add hashtag (without #)"
                       value={newHashtag}
                       onChange={(e) => setNewHashtag(e.target.value)}
-                      onKeyPress={(e) => e.key === "Enter" && handleAddHashtag()}
+                      onKeyPress={(e) =>
+                        e.key === "Enter" && handleAddHashtag()
+                      }
                     />
-                    <Button onClick={handleAddHashtag} size="icon" variant="outline">
+                    <Button
+                      onClick={handleAddHashtag}
+                      size="icon"
+                      variant="outline"
+                    >
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
                   {hashtags.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {hashtags.map((hashtag) => (
-                        <Badge key={hashtag} variant="secondary" className="flex items-center gap-1">
+                        <Badge
+                          key={hashtag}
+                          variant="secondary"
+                          className="flex items-center gap-1"
+                        >
                           <Hash className="h-3 w-3" />
                           {hashtag}
                           <Button
@@ -465,13 +533,16 @@ export default function Compose() {
                     <p className="whitespace-pre-wrap">{content}</p>
                     {hashtags.length > 0 && (
                       <div className="mt-2 text-blue-600">
-                        {hashtags.map(tag => `#${tag}`).join(" ")}
+                        {hashtags.map((tag) => `#${tag}`).join(" ")}
                       </div>
                     )}
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <Target className="h-4 w-4" />
-                    Publishing to: {selectedPlatforms.length > 0 ? selectedPlatforms.join(", ") : "No platforms selected"}
+                    Publishing to:{" "}
+                    {selectedPlatforms.length > 0
+                      ? selectedPlatforms.join(", ")
+                      : "No platforms selected"}
                   </div>
                 </CardContent>
               </Card>
@@ -497,7 +568,7 @@ export default function Compose() {
                   </>
                 )}
               </Button>
-              
+
               <Button
                 onClick={handlePublishPost}
                 disabled={publishPostMutation.isPending}

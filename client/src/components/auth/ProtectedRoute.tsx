@@ -9,10 +9,10 @@ interface ProtectedRouteProps {
   fallbackPath?: string;
 }
 
-export function ProtectedRoute({ 
-  children, 
-  requireOnboarding = false, 
-  fallbackPath = "/" 
+export function ProtectedRoute({
+  children,
+  requireOnboarding = false,
+  fallbackPath = "/",
 }: ProtectedRouteProps) {
   const { user, isLoading, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();

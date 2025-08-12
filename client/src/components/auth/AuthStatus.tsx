@@ -10,10 +10,10 @@ interface AuthStatusProps {
   className?: string;
 }
 
-export function AuthStatus({ 
-  showLogout = true, 
+export function AuthStatus({
+  showLogout = true,
   variant = "detailed",
-  className 
+  className,
 }: AuthStatusProps) {
   const { user, isLoading, isAuthenticated, logout, error } = useAuth();
 
@@ -21,7 +21,9 @@ export function AuthStatus({
     return (
       <div className={cn("flex items-center gap-2", className)}>
         <Loader2 className="h-4 w-4 animate-spin" />
-        {variant === "detailed" && <span className="text-sm">Checking authentication...</span>}
+        {variant === "detailed" && (
+          <span className="text-sm">Checking authentication...</span>
+        )}
       </div>
     );
   }
@@ -34,10 +36,10 @@ export function AuthStatus({
           {variant === "detailed" ? "Not authenticated" : "Auth Error"}
         </Badge>
         {variant === "detailed" && (
-          <Button 
-            size="sm" 
+          <Button
+            size="sm"
             variant="outline"
-            onClick={() => window.location.href = "/api/login"}
+            onClick={() => (window.location.href = "/api/login")}
           >
             Sign In
           </Button>
@@ -53,15 +55,18 @@ export function AuthStatus({
           <CheckCircle className="h-3 w-3" />
           {variant === "detailed" ? "Authenticated" : "✓"}
         </Badge>
-        
+
         {variant === "detailed" && (
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">
-              {user.displayName || user.firstName || user.email?.split('@')[0] || 'User'}
+              {user.displayName ||
+                user.firstName ||
+                user.email?.split("@")[0] ||
+                "User"}
             </span>
             {showLogout && (
-              <Button 
-                size="sm" 
+              <Button
+                size="sm"
                 variant="ghost"
                 onClick={logout}
                 className="text-muted-foreground hover:text-foreground"
