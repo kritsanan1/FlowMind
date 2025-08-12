@@ -17,7 +17,7 @@ import Onboarding from "./pages/onboarding";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user, error } = useAuth();
 
   // Initialize mobile tracking with user ID when authenticated
   useEffect(() => {
@@ -26,9 +26,21 @@ function Router() {
     }
   }, [isAuthenticated, user?.id]);
 
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="text-muted-foreground">Loading application...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
+      {!isAuthenticated || error ? (
         <Route path="/" component={Landing} />
       ) : user && !user.onboardingCompleted ? (
         <Route path="/" component={Onboarding} />
