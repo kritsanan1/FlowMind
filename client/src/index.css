@@ -1,0 +1,101 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(248, 31%, 98%);
+  --foreground: hsl(212, 14%, 18%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(212, 14%, 18%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(212, 14%, 18%);
+  --primary: hsl(252, 73%, 66%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(161, 100%, 36%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(210, 25%, 92%);
+  --muted-foreground: hsl(212, 14%, 39%);
+  --accent: hsl(42, 92%, 71%);
+  --accent-foreground: hsl(212, 14%, 18%);
+  --destructive: hsl(356, 91%, 54%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(214, 14%, 91%);
+  --input: hsl(214, 18%, 95%);
+  --ring: hsl(252, 73%, 66%);
+  --chart-1: hsl(252, 73%, 66%);
+  --chart-2: hsl(161, 100%, 36%);
+  --chart-3: hsl(42, 92%, 71%);
+  --chart-4: hsl(147, 78%, 42%);
+  --chart-5: hsl(341, 75%, 51%);
+  --sidebar: hsl(0, 0%, 100%);
+  --sidebar-foreground: hsl(212, 14%, 18%);
+  --sidebar-primary: hsl(252, 73%, 66%);
+  --sidebar-primary-foreground: hsl(0, 0%, 100%);
+  --sidebar-accent: hsl(211, 51%, 93%);
+  --sidebar-accent-foreground: hsl(252, 73%, 66%);
+  --sidebar-border: hsl(205, 25%, 91%);
+  --sidebar-ring: hsl(252, 73%, 66%);
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Georgia', serif;
+  --font-mono: 'Menlo', monospace;
+  --font-display: 'Poppins', system-ui, sans-serif;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: hsl(220, 13%, 9%);
+  --foreground: hsl(210, 40%, 98%);
+  --card: hsl(224, 17%, 12%);
+  --card-foreground: hsl(213, 31%, 91%);
+  --popover: hsl(224, 17%, 12%);
+  --popover-foreground: hsl(213, 31%, 91%);
+  --primary: hsl(252, 73%, 66%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(161, 100%, 36%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(223, 47%, 11%);
+  --muted-foreground: hsl(215, 20%, 65%);
+  --accent: hsl(216, 34%, 17%);
+  --accent-foreground: hsl(210, 40%, 98%);
+  --destructive: hsl(359, 51%, 48%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(216, 34%, 17%);
+  --input: hsl(216, 34%, 17%);
+  --ring: hsl(252, 73%, 66%);
+  --chart-1: hsl(252, 73%, 66%);
+  --chart-2: hsl(161, 100%, 36%);
+  --chart-3: hsl(42, 92%, 71%);
+  --chart-4: hsl(147, 78%, 42%);
+  --chart-5: hsl(341, 75%, 51%);
+  --sidebar: hsl(224, 17%, 12%);
+  --sidebar-foreground: hsl(213, 31%, 91%);
+  --sidebar-primary: hsl(252, 73%, 66%);
+  --sidebar-primary-foreground: hsl(0, 0%, 100%);
+  --sidebar-accent: hsl(216, 34%, 17%);
+  --sidebar-accent-foreground: hsl(210, 40%, 98%);
+  --sidebar-border: hsl(216, 34%, 17%);
+  --sidebar-ring: hsl(252, 73%, 66%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
