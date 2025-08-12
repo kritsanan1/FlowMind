@@ -8,6 +8,7 @@ import {
   text,
   integer,
   boolean,
+  decimal, // Added decimal for price
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -125,6 +126,23 @@ export const analytics = pgTable("analytics", {
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
+// Subscription plans table
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  currency: text("currency").default("USD"),
+  interval: text("interval").notNull(), // 'month' or 'year'
+  features: jsonb("features").default([]),
+  maxPosts: integer("max_posts").default(10),
+  maxAiCredits: integer("max_ai_credits").default(100),
+  maxSocialAccounts: integer("max_social_accounts").default(3),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans);
 export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
 export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
@@ -186,25 +204,6 @@ export const insertAnalyticsSchema = createInsertSchema(analytics).omit({
 });
 export type InsertAnalytics = z.infer<typeof insertAnalyticsSchema>;
 export type Analytics = typeof analytics.$inferSelect;
-
-
-
-// Subscription plans table
-export const subscriptionPlans = pgTable("subscription_plans", {
-  id: varchar("id").primaryKey(),
-  name: varchar("name").notNull(),
-  description: text("description"),
-  price: integer("price").notNull(), // Price in cents
-  interval: varchar("interval").notNull(), // month, year
-  monthlyPosts: integer("monthly_posts").default(-1), // -1 for unlimited
-  aiCredits: integer("ai_credits").default(-1), // -1 for unlimited
-  maxAccounts: integer("max_accounts").default(-1), // -1 for unlimited
-  features: jsonb("features"), // Array of features
-  isActive: boolean("is_active").default(true),
-  sortOrder: integer("sort_order").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
 
 // Campaigns table for organizing content strategies
 export const campaigns = pgTable("campaigns", {
@@ -268,4 +267,3 @@ export const auditLogs = pgTable("audit_logs", {
   userAgent: text("user_agent"),
   createdAt: timestamp("created_at").defaultNow(),
 });
-

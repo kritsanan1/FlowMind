@@ -10,7 +10,8 @@ import {
   SiLinkedin,
   SiYoutube,
   SiTiktok,
-  SiPinterest
+  SiPinterest,
+  SiTwitter
 } from 'react-icons/si';
 import { X } from 'lucide-react';
 
@@ -18,7 +19,7 @@ const platformIcons = {
   facebook: SiFacebook,
   instagram: SiInstagram,
   linkedin: SiLinkedin,
-  twitter: X,
+  twitter: SiTwitter,
   youtube: SiYoutube,
   tiktok: SiTiktok,
   pinterest: SiPinterest,
