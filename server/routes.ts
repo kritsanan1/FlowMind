@@ -232,6 +232,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Publish post immediately
+  app.post('/api/posts/publish', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check monthly post limits
+      const postLimit = SUBSCRIPTION_LIMITS[user.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS]?.monthlyPosts;
+      if (postLimit !== -1 && (user.monthlyPostsUsed || 0) >= postLimit) {
+        return res.status(400).json({ message: "Monthly post limit reached for your subscription tier" });
+      }
+
+      const postData = insertPostSchema.parse({
+        ...req.body,
+        userId,
+        status: req.body.scheduledAt ? 'scheduled' : 'published'
+      });
+
+      const post = await storage.createPost(postData);
+
+      // If publishing immediately, use Ayrshare
+      if (postData.status === 'published') {
+        try {
+          const publishResult = await ayrshareService.publishPost(post);
+          await storage.updatePost(post.id, {
+            status: 'published',
+            publishedAt: new Date()
+          });
+          await storage.updateUserUsage(userId, (user.monthlyPostsUsed || 0) + 1, (user.aiCreditsUsed || 0));
+
+          res.json({
+            ...post,
+            status: 'published',
+            publishedAt: new Date(),
+            ayrshareResult: publishResult
+          });
+        } catch (error) {
+          console.error("Error publishing to social media:", error);
+          await storage.updatePost(post.id, { status: 'failed' });
+          res.status(500).json({ message: "Failed to publish to social media platforms" });
+        }
+      } else {
+        // Scheduled post
+        res.json(post);
+      }
+    } catch (error) {
+      console.error("Error publishing post:", error);
+      res.status(500).json({ message: "Failed to publish post" });
+    }
+  });
+
+  // Schedule post
+  app.post('/api/posts/schedule', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const postData = insertPostSchema.parse({
+        ...req.body,
+        userId,
+        status: 'scheduled'
+      });
+
+      const post = await storage.createPost(postData);
+      res.json(post);
+    } catch (error) {
+      console.error("Error scheduling post:", error);
+      res.status(500).json({ message: "Failed to schedule post" });
+    }
+  });
+
   // AI Content Generation
   app.post('/api/ai/generate-content', isAuthenticated, async (req: any, res) => {
     try {
