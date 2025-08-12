@@ -1,201 +1,206 @@
-import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
+
 import { Sidebar } from "@/components/sidebar";
+import { StatsCard } from "@/components/dashboard/stats-card";
+import { PerformanceChart } from "@/components/dashboard/performance-chart";
+import { RecentActivity } from "@/components/dashboard/recent-activity";
+import { UpcomingPosts } from "@/components/dashboard/upcoming-posts";
+import { ConnectedAccounts } from "@/components/dashboard/connected-accounts";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { 
+  TrendingUp, 
+  Users, 
+  MessageSquare, 
+  Calendar, 
+  Zap,
+  PlusCircle,
+  BarChart3,
+  Settings
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Plus, Bot, Calendar, BarChart3, TrendingUp, Users, Share2, Bell } from "lucide-react";
-import { StatsCard } from "@/components/dashboard/stats-card";
-import { PerformanceChart } from "@/components/dashboard/performance-chart";
-import { ConnectedAccounts } from "@/components/dashboard/connected-accounts";
-import { RecentActivity } from "@/components/dashboard/recent-activity";
-import { UpcomingPosts } from "@/components/dashboard/upcoming-posts";
-import { AIGeneratorModal } from "@/components/modals/ai-generator-modal";
-import { useState } from "react";
+import { useLocation } from "wouter";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [showAIModal, setShowAIModal] = useState(false);
+  const isMobile = useIsMobile();
+  const [, setLocation] = useLocation();
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading } = useQuery({
     queryKey: ["/api/dashboard/stats"],
+    refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  const { data: recentPosts } = useQuery({
-    queryKey: ["/api/posts"],
-    select: (data) => (data as any)?.slice(0, 5) || [],
-  });
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 18) return "Good afternoon";
+    return "Good evening";
+  };
 
-  const { data: scheduledPosts } = useQuery({
-    queryKey: ["/api/posts/scheduled"],
-  });
+  const userName = user?.firstName || user?.email?.split('@')[0] || 'there';
 
-  if (statsLoading) {
+  // Quick action buttons for mobile
+  const quickActions = [
+    {
+      label: "Create Post",
+      icon: PlusCircle,
+      href: "/compose",
+      variant: "default" as const,
+    },
+    {
+      label: "Analytics",
+      icon: BarChart3,
+      href: "/analytics",
+      variant: "outline" as const,
+    },
+    {
+      label: "Schedule",
+      icon: Calendar,
+      href: "/schedule",
+      variant: "outline" as const,
+    },
+    {
+      label: "Settings",
+      icon: Settings,
+      href: "/settings",
+      variant: "ghost" as const,
+    },
+  ];
+
+  if (isLoading) {
     return (
-      <div className="flex h-screen">
-        <Sidebar />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-        </div>
+      <div className="flex h-screen bg-background">
+        {!isMobile && <Sidebar />}
+        <main className="flex-1 p-6">
+          <div className="flex items-center justify-center h-full">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
     <div className="flex h-screen bg-background">
-      <Sidebar />
+      {!isMobile && <Sidebar />}
       
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <header className="bg-card shadow-sm border-b border-border px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-display font-bold text-foreground">
-                Dashboard
-              </h1>
-              <p className="text-muted-foreground text-sm">
-                Welcome back! Here's what's happening with your social media.
-              </p>
-            </div>
-            
-            <div className="flex items-center gap-4">
-              <Button 
-                onClick={() => setShowAIModal(true)}
-                className="gap-2"
-              >
-                <Bot className="w-4 h-4" />
-                Generate Content
-              </Button>
-              
-              <Button variant="outline" size="icon">
-                <Bell className="w-4 h-4" />
-              </Button>
-              
-              {(user as any)?.profileImageUrl ? (
-                <img 
-                  src={(user as any).profileImageUrl} 
-                  alt="Profile" 
-                  className="w-8 h-8 rounded-full object-cover"
-                />
-              ) : (
-                <div className="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                  {(user as any)?.firstName?.[0]}{(user as any)?.lastName?.[0]}
-                </div>
-              )}
-            </div>
+      <main className={`flex-1 overflow-auto ${isMobile ? 'pb-safe-area' : ''}`}>
+        <div className={`p-4 space-y-6 ${isMobile ? 'pt-16' : 'p-6'}`}>
+          {/* Welcome Header */}
+          <div className="space-y-2">
+            <h1 className={`font-display font-bold text-foreground ${isMobile ? 'text-xl' : 'text-3xl'}`}>
+              {getGreeting()}, {userName}! 👋
+            </h1>
+            <p className={`text-muted-foreground ${isMobile ? 'text-sm' : 'text-lg'}`}>
+              Here's what's happening with your social media presence today.
+            </p>
           </div>
-        </header>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Quick Actions - Mobile Only */}
+          {isMobile && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-2">
+                  {quickActions.map((action) => (
+                    <Button
+                      key={action.label}
+                      variant={action.variant}
+                      size="sm"
+                      className="h-12 flex flex-col gap-1 touch-target"
+                      onClick={() => setLocation(action.href)}
+                    >
+                      <action.icon className="h-4 w-4" />
+                      <span className="text-xs">{action.label}</span>
+                    </Button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Stats Overview */}
+          <div className={`grid gap-4 ${isMobile ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-4'}`}>
             <StatsCard
               title="Total Posts"
-              value={(stats as any)?.totalPosts || 0}
-              change="+12%"
-              icon={Share2}
-              trend="up"
-            />
-            <StatsCard
-              title="Total Engagement"
-              value={`${((stats as any)?.totalEngagement || 0) >= 1000 ? `${Math.round(((stats as any)?.totalEngagement || 0) / 1000 * 10) / 10}K` : (stats as any)?.totalEngagement || 0}`}
-              change="+8.5%"
+              value={stats?.totalPosts || 0}
+              change={stats?.postsChange || 0}
               icon={TrendingUp}
-              trend="up"
+              description="This month"
             />
             <StatsCard
               title="Followers"
-              value={`${((stats as any)?.totalFollowers || 0) >= 1000 ? `${Math.round(((stats as any)?.totalFollowers || 0) / 1000 * 10) / 10}K` : (stats as any)?.totalFollowers || 0}`}
-              change="+5.2%"
+              value={stats?.totalFollowers || 0}
+              change={stats?.followersChange || 0}
               icon={Users}
-              trend="up"
+              description="Across platforms"
             />
             <StatsCard
-              title="AI Credits"
-              value={(stats as any)?.aiCredits || 0}
-              change="150 remaining"
-              icon={Bot}
-              trend="neutral"
+              title="Engagement"
+              value={stats?.totalEngagement || 0}
+              change={stats?.engagementChange || 0}
+              icon={MessageSquare}
+              description="This week"
+            />
+            <StatsCard
+              title="Scheduled"
+              value={stats?.scheduledPosts || 0}
+              change={0}
+              icon={Calendar}
+              description="Upcoming posts"
             />
           </div>
 
-          {/* Content Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Connected Accounts */}
-            <div className="lg:col-span-2">
-              <ConnectedAccounts />
-            </div>
-
-            {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Button 
-                  className="w-full justify-start gap-3 h-auto p-4"
-                  onClick={() => setShowAIModal(true)}
-                >
-                  <Bot className="w-5 h-5" />
-                  <div className="text-left">
-                    <div className="font-medium">Create Post</div>
-                    <div className="text-sm opacity-90">Compose a new social media post</div>
+          {/* AI Credits Status - Mobile Optimized */}
+          {user?.subscriptionTier && (
+            <Card className={`${stats?.aiCreditsUsed / stats?.aiCreditsLimit > 0.8 ? 'border-orange-200 bg-orange-50' : ''}`}>
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Zap className="h-5 w-5 text-yellow-500" />
+                    <div>
+                      <p className={`font-medium ${isMobile ? 'text-sm' : 'text-base'}`}>
+                        AI Credits
+                      </p>
+                      <p className={`text-muted-foreground ${isMobile ? 'text-xs' : 'text-sm'}`}>
+                        {stats?.aiCreditsUsed || 0} / {stats?.aiCreditsLimit || 100} used
+                      </p>
+                    </div>
                   </div>
-                </Button>
-
-                <Button 
-                  variant="outline"
-                  className="w-full justify-start gap-3 h-auto p-4"
-                >
-                  <Bot className="w-5 h-5" />
-                  <div className="text-left">
-                    <div className="font-medium">AI Content Generator</div>
-                    <div className="text-sm text-muted-foreground">Generate content with AI</div>
-                  </div>
-                </Button>
-
-                <Button 
-                  variant="outline"
-                  className="w-full justify-start gap-3 h-auto p-4"
-                >
-                  <Calendar className="w-5 h-5" />
-                  <div className="text-left">
-                    <div className="font-medium">Schedule Posts</div>
-                    <div className="text-sm text-muted-foreground">Plan your content calendar</div>
-                  </div>
-                </Button>
-
-                <Button 
-                  variant="outline"
-                  className="w-full justify-start gap-3 h-auto p-4"
-                >
-                  <BarChart3 className="w-5 h-5" />
-                  <div className="text-left">
-                    <div className="font-medium">View Analytics</div>
-                    <div className="text-sm text-muted-foreground">Check performance metrics</div>
-                  </div>
-                </Button>
+                  <Badge variant={stats?.aiCreditsUsed / stats?.aiCreditsLimit > 0.8 ? "destructive" : "secondary"}>
+                    {Math.round(((stats?.aiCreditsUsed || 0) / (stats?.aiCreditsLimit || 100)) * 100)}% used
+                  </Badge>
+                </div>
               </CardContent>
             </Card>
+          )}
+
+          {/* Main Content Grid */}
+          <div className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-3'}`}>
+            {/* Performance Chart - Full width on mobile */}
+            <div className={`${isMobile ? 'col-span-1' : 'col-span-2'}`}>
+              <PerformanceChart />
+            </div>
+
+            {/* Side Panel */}
+            <div className="space-y-6">
+              <ConnectedAccounts />
+              <UpcomingPosts />
+            </div>
           </div>
 
-          {/* Charts and Activity */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <PerformanceChart />
-            <RecentActivity />
-          </div>
+          {/* Recent Activity - Full width */}
+          <RecentActivity />
 
-          {/* Upcoming Posts */}
-          <UpcomingPosts posts={(scheduledPosts as any) || []} />
-        </main>
-      </div>
-
-      <AIGeneratorModal 
-        open={showAIModal} 
-        onOpenChange={setShowAIModal} 
-      />
+          {/* Mobile Bottom Spacing */}
+          {isMobile && <div className="h-4" />}
+        </div>
+      </main>
     </div>
   );
 }

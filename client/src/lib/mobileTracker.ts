@@ -19,9 +19,14 @@ interface MobileMetrics {
 class MobileTracker {
   private startTime: number = performance.now();
   private coreWebVitals: Partial<CoreWebVitals> = {};
+  private userId: string | null = null;
 
   constructor() {
     this.initializeTracking();
+  }
+
+  public setUserId(userId: string) {
+    this.userId = userId;
   }
 
   private initializeTracking() {
@@ -99,7 +104,10 @@ class MobileTracker {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(metrics),
+        body: JSON.stringify({
+          ...metrics,
+          userId: this.userId,
+        }),
       });
     } catch (error) {
       console.error('Failed to send mobile analytics:', error);

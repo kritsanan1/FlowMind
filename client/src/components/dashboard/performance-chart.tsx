@@ -1,7 +1,7 @@
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   BarChart,
@@ -11,167 +11,251 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell
 } from 'recharts';
 import { 
   SiFacebook, 
   SiInstagram, 
   SiLinkedin, 
-  SiTwitter,
-  SiX 
+  SiYoutube,
+  SiTiktok
 } from 'react-icons/si';
+import { X } from 'lucide-react';
+
+const platformIcons = {
+  facebook: SiFacebook,
+  instagram: SiInstagram,
+  linkedin: SiLinkedin,
+  twitter: X,
+  youtube: SiYoutube,
+  tiktok: SiTiktok,
+};
+
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];
 
 export function PerformanceChart() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const isMobile = useIsMobile();
 
-  const { data: analytics } = useQuery({
+  const { data: analytics, isLoading } = useQuery({
     queryKey: ["/api/analytics"],
+    refetchInterval: 30000, // Refresh every 30 seconds
   });
 
   const { data: mobileAnalytics } = useQuery({
     queryKey: ["/api/mobile-analytics"],
     enabled: isMobile,
+    refetchInterval: 60000, // Refresh every minute
   });
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+  // Mock data for development - replace with real data from analytics
+  const mockEngagementData = [
+    { name: 'Mon', posts: 4, likes: 120, shares: 45, comments: 23 },
+    { name: 'Tue', posts: 6, likes: 180, shares: 67, comments: 34 },
+    { name: 'Wed', posts: 3, likes: 95, shares: 28, comments: 15 },
+    { name: 'Thu', posts: 8, likes: 240, shares: 89, comments: 56 },
+    { name: 'Fri', posts: 5, likes: 150, shares: 55, comments: 32 },
+    { name: 'Sat', posts: 7, likes: 210, shares: 78, comments: 45 },
+    { name: 'Sun', posts: 4, likes: 130, shares: 42, comments: 28 },
+  ];
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  const mockPlatformData = [
+    { name: 'Facebook', value: 35, color: '#1877F2' },
+    { name: 'Instagram', value: 28, color: '#E4405F' },
+    { name: 'LinkedIn', value: 20, color: '#0A66C2' },
+    { name: 'Twitter', value: 12, color: '#1DA1F2' },
+    { name: 'TikTok', value: 5, color: '#000000' },
+  ];
 
-    // Clear canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Set canvas size
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * window.devicePixelRatio;
-    canvas.height = rect.height * window.devicePixelRatio;
-    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-
-    // Sample data - replace with real analytics data
-    const data = analytics?.chartData || [
-      { week: 'Week 1', likes: 320, comments: 45, shares: 25 },
-      { week: 'Week 2', likes: 450, comments: 62, shares: 35 },
-      { week: 'Week 3', likes: 380, comments: 55, shares: 30 },
-      { week: 'Week 4', likes: 520, comments: 78, shares: 42 },
-    ];
-
-    const width = rect.width;
-    const height = rect.height;
-    const padding = 40;
-    const chartWidth = width - padding * 2;
-    const chartHeight = height - padding * 2;
-
-    // Find max value for scaling
-    const maxValue = Math.max(...data.flatMap((d: any) => [d.likes, d.comments, d.shares]));
-
-    // Draw axes
-    ctx.strokeStyle = '#e5e7eb';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(padding, padding);
-    ctx.lineTo(padding, height - padding);
-    ctx.lineTo(width - padding, height - padding);
-    ctx.stroke();
-
-    // Draw data lines
-    const colors = ['#6C5CE7', '#00B894', '#FDCB6E'];
-    const datasets = [
-      data.map((d: any) => d.likes),
-      data.map((d: any) => d.comments),
-      data.map((d: any) => d.shares),
-    ];
-
-    datasets.forEach((dataset, index) => {
-      ctx.strokeStyle = colors[index];
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-
-      dataset.forEach((value: number, i: number) => {
-        const x = padding + (i / (dataset.length - 1)) * chartWidth;
-        const y = height - padding - (value / maxValue) * chartHeight;
-
-        if (i === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
-      });
-
-      ctx.stroke();
-    });
-
-    // Draw week labels
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '12px Inter';
-    ctx.textAlign = 'center';
-    data.forEach((d: any, i: number) => {
-      const x = padding + (i / (data.length - 1)) * chartWidth;
-      ctx.fillText(d.week, x, height - padding + 20);
-    });
-
-  }, [analytics, isMobile]);
-
-  const platformIcons = {
-    facebook: <SiFacebook className="w-4 h-4" />,
-    instagram: <SiInstagram className="w-4 h-4" />,
-    linkedin: <SiLinkedin className="w-4 h-4" />,
-    twitter: <SiX className="w-4 h-4" />,
-    x: <SiX className="w-4 h-4" />
-  };
+  if (isLoading) {
+    return (
+      <Card className="col-span-full">
+        <CardHeader>
+          <CardTitle>Performance Analytics</CardTitle>
+          <CardDescription>Loading analytics data...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64 flex items-center justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <Card className="mobile-scroll">
-      <CardHeader className="pb-4">
-        <CardTitle className={isMobile ? "text-fluid-lg" : "text-lg"}>
-          Performance Overview
-        </CardTitle>
-        <CardDescription className={isMobile ? "text-fluid-sm" : "text-sm"}>
-          {isMobile ? "Engagement metrics" : "Social media engagement metrics"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <canvas
-          ref={canvasRef}
-          className={`w-full rounded border ${isMobile ? 'h-48' : 'h-64'}`}
-        />
-
-        {/* Mobile performance summary */}
-        {isMobile && mobileAnalytics && (
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 bg-muted rounded">
-              <div className="text-xs text-muted-foreground">Load Time</div>
-              <div className="font-semibold text-sm">
-                {mobileAnalytics.avgPageLoadTime || 0}s
-              </div>
-            </div>
-            <div className="p-2 bg-muted rounded">
-              <div className="text-xs text-muted-foreground">LCP</div>
-              <div className="font-semibold text-sm">
-                {mobileAnalytics.avgCoreWebVitals?.lcp || 0}s
-              </div>
-            </div>
-            <div className="p-2 bg-muted rounded">
-              <div className="text-xs text-muted-foreground">CLS</div>
-              <div className="font-semibold text-sm">
-                {mobileAnalytics.avgCoreWebVitals?.cls || 0}
-              </div>
-            </div>
+    <div className="space-y-6">
+      {/* Engagement Overview Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            Weekly Engagement Overview
+            {isMobile && (
+              <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                Mobile View
+              </span>
+            )}
+          </CardTitle>
+          <CardDescription>
+            Posts, likes, shares, and comments over the past week
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={mockEngagementData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <XAxis 
+                  dataKey="name" 
+                  fontSize={isMobile ? 10 : 12}
+                  tickMargin={isMobile ? 5 : 10}
+                />
+                <YAxis fontSize={isMobile ? 10 : 12} />
+                <Tooltip 
+                  contentStyle={{
+                    backgroundColor: 'hsl(var(--card))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '8px',
+                    fontSize: isMobile ? '12px' : '14px',
+                  }}
+                />
+                <Legend fontSize={isMobile ? 10 : 12} />
+                <Bar dataKey="likes" fill="#3B82F6" name="Likes" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="shares" fill="#10B981" name="Shares" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="comments" fill="#F59E0B" name="Comments" radius={[2, 2, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-        )}
+        </CardContent>
+      </Card>
 
-        {/* Platform performance indicators */}
-        <div className="mt-4 flex justify-center gap-4">
-          {Object.entries(platformIcons).map(([platform, icon]) => (
-            <div key={platform} className="flex items-center gap-1 text-sm">
-              {icon}
-              <span className="capitalize">{platform}</span>
+      <div className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
+        {/* Platform Distribution */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Platform Distribution</CardTitle>
+            <CardDescription>Engagement across different platforms</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={mockPlatformData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => 
+                      isMobile ? `${(percent * 100).toFixed(0)}%` : `${name} ${(percent * 100).toFixed(0)}%`
+                    }
+                    outerRadius={isMobile ? 60 : 80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {mockPlatformData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--card))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px',
+                      fontSize: isMobile ? '12px' : '14px',
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+          </CardContent>
+        </Card>
+
+        {/* Performance Trends */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Performance Trends</CardTitle>
+            <CardDescription>Engagement rate over time</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={mockEngagementData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                  <XAxis 
+                    dataKey="name" 
+                    fontSize={isMobile ? 10 : 12}
+                    tickMargin={isMobile ? 5 : 10}
+                  />
+                  <YAxis fontSize={isMobile ? 10 : 12} />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--card))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px',
+                      fontSize: isMobile ? '12px' : '14px',
+                    }}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="likes" 
+                    stroke="#3B82F6" 
+                    strokeWidth={isMobile ? 2 : 3}
+                    dot={{ r: isMobile ? 3 : 4 }}
+                    name="Likes"
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="shares" 
+                    stroke="#10B981" 
+                    strokeWidth={isMobile ? 2 : 3}
+                    dot={{ r: isMobile ? 3 : 4 }}
+                    name="Shares"
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Mobile-specific performance metrics */}
+      {isMobile && mobileAnalytics && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Mobile Performance</CardTitle>
+            <CardDescription>App performance on your device</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="space-y-1">
+                <p className="text-muted-foreground">Page Load Time</p>
+                <p className="font-semibold">{mobileAnalytics.pageLoadTime?.toFixed(2)}s</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-muted-foreground">Connection</p>
+                <p className="font-semibold capitalize">{mobileAnalytics.deviceInfo?.connectionType}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-muted-foreground">Screen Size</p>
+                <p className="font-semibold">
+                  {mobileAnalytics.deviceInfo?.screenWidth}×{mobileAnalytics.deviceInfo?.screenHeight}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-muted-foreground">Core Web Vitals</p>
+                <div className="text-xs space-y-1">
+                  <p>LCP: {mobileAnalytics.coreWebVitals?.lcp?.toFixed(2)}s</p>
+                  <p>CLS: {mobileAnalytics.coreWebVitals?.cls?.toFixed(3)}</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }
