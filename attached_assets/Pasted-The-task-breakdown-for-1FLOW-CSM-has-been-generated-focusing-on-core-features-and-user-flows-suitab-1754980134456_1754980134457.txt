@@ -1,0 +1,25 @@
+The task breakdown for 1FLOW.CSM has been generated, focusing on core features and user flows suitable for junior developers. Here are the key tasks:
+
+Setup & Infrastructure
+Project Initialization: Set up Vite + React project, initialize Git, configure environment variables, and set up Supabase.
+Development Environment & Tooling: Configure linters, formatters, and document local setup instructions.
+Core Features
+User Authentication & Onboarding: Integrate Supabase Auth, create registration/login pages, and implement JWT session management.
+Integration with Ayrshare APIs: Implement backend service functions and create UI components for social media management.
+Integration with Google Gemini AI: Develop service layer for AI content generation and create front-end integration.
+Subscription Tiers & Business Rules: Design subscription plan structure and implement middleware for feature access.
+UI/UX Development
+Responsive Layout & Navigation: Set up React Router and develop common components.
+Dashboard Page: Design layout and integrate components for data display.
+Content Strategy Setup Page: Develop UI for planning content strategies and integrate AI content generation.
+Campaign Management Page: Create a multi-step wizard for platform connection and campaign scheduling.
+Performance Analytics Page: Design UI components for visualizing performance metrics.
+Supabase & Data Model
+Database Schema & Supabase Setup: Design PostgreSQL schema and configure row-level security.
+Supabase Authentication & Security: Ensure configuration and test authentication flows.
+Testing
+Unit & Integration Testing: Set up testing frameworks and write tests for utility functions and workflows.
+End-to-End (E2E) Testing: Configure E2E testing tool and automate tests for critical user flows.
+Deployment
+Deployment Preparation: Prepare production build scripts and set up CI/CD pipeline.
+Post-Deployment Monitoring & Maintenance: Configure logging, error monitoring, and document maintenance procedures.

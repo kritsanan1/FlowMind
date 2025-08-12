@@ -1,0 +1,73 @@
+# Project Name: 1FLOW.CSM
+
+## Description
+1FLOW.CSM is an advanced social media management platform integrating Ayrshare APIs and Google Gemini AI to provide intelligent automation and content strategy across multiple platforms.
+
+## Primary Goals
+1. Seamless multi-platform social media publishing.
+2. Intelligent content generation and strategy.
+3. Enhanced user engagement through AI-driven insights.
+
+----------------------------------------------------
+
+## Tech Stack & Environment
+
+**Frontend:** Vite + React + TypeScript + Tailwind CSS
+
+**Backend:** Supabase (PostgreSQL + Auth)
+
+**Target Platform:** Single-Page Application
+
+**Framework Versions & Config:** Latest stable versions
+
+----------------------------------------------------
+
+## Requirements & Features
+
+### Core Features:
+
+1. Integration with Ayrshare APIs for social media management.
+2. Google Gemini AI for content generation and analysis.
+
+### User Flows
+1. User onboarding with Google OAuth and email/password systems.
+2. Platform connection and content strategy setup.
+3. Campaign launch and performance measurement.
+
+### Business Rules
+1. Subscription tiers with specific feature access and limits.
+2. Platform-specific optimization for content distribution.
+
+----------------------------------------------------
+
+## UI/UX Design
+
+### Layout
+Responsive design optimized for desktop and mobile usage.
+
+### Look & Feel
+Modern, intuitive interface with a focus on ease of use and efficiency.
+
+### Pages
+1. Dashboard
+2. Content Strategy Setup
+3. Campaign Management
+4. Performance Analytics
+
+### Components
+1. Platform Connection Wizard
+2. Content Generation Engine
+3. Performance Metrics Display
+
+----------------------------------------------------
+
+## Data Model & Supabase Setup
+
+### Database Schema
+Tables for users, campaigns, content strategies, and subscription plans.
+
+### Row-Level Security
+Enabled by default
+
+### Auth Requirements
+Google OAuth 2.0 and JWT token-based session management.
